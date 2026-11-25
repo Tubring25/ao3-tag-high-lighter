@@ -170,6 +170,14 @@ async function verifyIconFiles() {
       );
     }
   }
+
+  // Vite copies all of public/, including Git-ignored files, so stray images end up in the package.
+  const expectedIcons = new Set(iconSizes.map((size) => `icon-${size}.png`));
+  const extraIcons = (await collectFiles(`${distDir}/icons`))
+    .map((file) => path.basename(file))
+    .filter((name) => name !== ".DS_Store" && !expectedIcons.has(name));
+  assert(extraIcons.length === 0, `${distDir}/icons contains only the release icons`);
+  if (extraIcons.length > 0) fail(`Unexpected files in ${distDir}/icons: ${extraIcons.join(", ")}`);
 }
 
 async function verifyLocales() {
