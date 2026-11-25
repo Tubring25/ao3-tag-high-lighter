@@ -1,3 +1,4 @@
+import { deriveDarkColors } from "../core/color";
 import { renderMatches } from "./renderer";
 import type { MatchResult, ParsedTag, ParsedWork } from "../core/types";
 
@@ -125,12 +126,33 @@ describe("renderMatches", () => {
       }
     );
 
-    expect(document.documentElement.style.getPropertyValue("--ao3th-highlight-bg")).toBe("#fff4d8");
-    expect(document.documentElement.style.getPropertyValue("--ao3th-highlight-text")).toBe(
-      "#5f3b00"
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue("--ao3th-user-highlight-bg")).toBe("#fff4d8");
+    expect(rootStyle.getPropertyValue("--ao3th-user-highlight-text")).toBe("#5f3b00");
+    expect(rootStyle.getPropertyValue("--ao3th-user-warn-bg")).toBe("#f4e6e3");
+    expect(rootStyle.getPropertyValue("--ao3th-user-warn-text")).toBe("#990000");
+    // No override: dark colors are derived from the light pair.
+    expect(rootStyle.getPropertyValue("--ao3th-user-highlight-bg-dark")).toBe(
+      deriveDarkColors({ backgroundColor: "#fff4d8", textColor: "#5f3b00" }).backgroundColor
     );
-    expect(document.documentElement.style.getPropertyValue("--ao3th-warn-bg")).toBe("#f4e6e3");
-    expect(document.documentElement.style.getPropertyValue("--ao3th-warn-text")).toBe("#990000");
+  });
+
+  it("uses the user's dark override for dark skins", () => {
+    renderMatches([createWork()], createMatchResult({}), {
+      actionStyles: {
+        highlight: { label: "Highlight", backgroundColor: "#fff4d8", textColor: "#5f3b00" },
+        warn: {
+          label: "Warning",
+          backgroundColor: "#f4e6e3",
+          textColor: "#990000",
+          dark: { backgroundColor: "#202020", textColor: "#ff8888" },
+        },
+      },
+    });
+
+    const rootStyle = document.documentElement.style;
+    expect(rootStyle.getPropertyValue("--ao3th-user-warn-bg-dark")).toBe("#202020");
+    expect(rootStyle.getPropertyValue("--ao3th-user-warn-text-dark")).toBe("#ff8888");
   });
 
   it("resolves multiple tag matches to the highest priority action", () => {

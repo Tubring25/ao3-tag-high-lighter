@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hideWorkMode: "collapse",
   enableOnWorkDetailPage: true,
   languagePreference: "auto",
+  themePreference: "auto",
   actionStyles: DEFAULT_ACTION_STYLES,
 };
 
@@ -72,6 +73,15 @@ export function validateSettingsInput(input: Partial<Settings>): void {
   }
 
   if (
+    input.themePreference !== undefined &&
+    input.themePreference !== "auto" &&
+    input.themePreference !== "light" &&
+    input.themePreference !== "dark"
+  ) {
+    throw new Error(`Invalid themePreference: ${String(input.themePreference)}`);
+  }
+
+  if (
     input.hideWorkMode !== undefined &&
     input.hideWorkMode !== "collapse" &&
     input.hideWorkMode !== "hide"
@@ -126,6 +136,22 @@ function validateActionStyleInput(input: unknown, action: "highlight" | "warn"):
   validateOptionalString(input.label, `actionStyles.${action}.label`);
   validateOptionalHexColor(input.backgroundColor, `actionStyles.${action}.backgroundColor`);
   validateOptionalHexColor(input.textColor, `actionStyles.${action}.textColor`);
+  validateDarkColorsInput(input.dark, action);
+}
+
+function validateDarkColorsInput(input: unknown, action: "highlight" | "warn"): void {
+  if (input === undefined) return;
+  if (!isObjectRecord(input)) {
+    throw new Error(`Invalid actionStyles.${action}.dark: expected object`);
+  }
+
+  validateRequiredHexColor(input.backgroundColor, `actionStyles.${action}.dark.backgroundColor`);
+  validateRequiredHexColor(input.textColor, `actionStyles.${action}.dark.textColor`);
+}
+
+function validateRequiredHexColor(value: unknown, key: string): void {
+  if (value === undefined) throw new Error(`Invalid ${key}: expected hex color`);
+  validateOptionalHexColor(value, key);
 }
 
 function validateOptionalString(value: unknown, key: string): void {

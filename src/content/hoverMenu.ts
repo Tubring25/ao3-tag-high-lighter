@@ -53,7 +53,7 @@ export function mountHoverMenu(
   const inputMode = options.inputMode ?? detectInputMode();
   activeInputMode = inputMode;
   const root = ensureShadowRoot();
-  injectShadowStyles(root, settings);
+  injectShadowStyles(root);
 
   hoverMenu = createMenu(settings, inputMode);
 
@@ -303,9 +303,10 @@ function ensureShadowRoot(): ShadowRoot {
   return shadowRoot;
 }
 
-function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
+// Colors come from content.css variables, which the shadow tree inherits from
+// :root, so the menu follows the page's light/dark surface and user styles.
+function injectShadowStyles(root: ShadowRoot): void {
   const style = document.createElement("style");
-  const { highlight, warn } = settings.actionStyles;
   style.textContent = `
     [data-ao3th-hover-button] {
       position: fixed;
@@ -337,10 +338,10 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
       box-sizing: border-box;
       width: min(260px, calc(100vw - 16px));
       padding: 12px;
-      border: 1px solid #111111;
+      border: 1px solid var(--ao3th-menu-border);
       border-radius: 0;
-      background: #ffffff;
-      color: #111111;
+      background: var(--ao3th-menu-bg);
+      color: var(--ao3th-menu-text);
       box-shadow: none;
       pointer-events: auto;
       z-index: 2;
@@ -350,7 +351,7 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
 
     [data-ao3th-menu-title] {
       margin: 0;
-      color: #111111;
+      color: var(--ao3th-menu-text);
       font: 600 14px/1.25 ${FONT_STACK};
     }
 
@@ -366,36 +367,36 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
       box-sizing: border-box;
       width: 100%;
       padding: 7px 8px;
-      border: 1px solid #d8d1c8;
+      border: 1px solid var(--ao3th-menu-option-border);
       border-radius: 0;
-      background: #ffffff;
-      color: #990000;
+      background: var(--ao3th-menu-option-bg);
+      color: var(--ao3th-menu-option-text);
       cursor: pointer;
       font: 400 13px/1.25 ${FONT_STACK};
       text-align: left;
     }
 
     [data-action="highlight"] {
-      background: ${highlight.backgroundColor};
-      color: ${highlight.textColor};
+      background: var(--ao3th-highlight-bg);
+      color: var(--ao3th-highlight-text);
     }
 
     [data-action="warn"] {
-      background: ${warn.backgroundColor};
-      color: ${warn.textColor};
+      background: var(--ao3th-warn-bg);
+      color: var(--ao3th-warn-text);
     }
 
     [data-ao3th-menu-option]:focus-visible {
-      background: #f3f4f6;
-      border-color: #b8b0a7;
+      background: var(--ao3th-menu-option-hover-bg);
+      border-color: var(--ao3th-menu-option-hover-border);
     }
 
     [data-action="highlight"]:focus-visible {
-      background: #ffe9b5;
+      background: var(--ao3th-menu-highlight-hover-bg);
     }
 
     [data-action="warn"]:focus-visible {
-      background: #ead8d4;
+      background: var(--ao3th-menu-warn-hover-bg);
     }
 
     @media (hover: hover) {
@@ -404,16 +405,16 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
       }
 
       [data-ao3th-menu-option]:hover {
-        background: #f3f4f6;
-        border-color: #b8b0a7;
+        background: var(--ao3th-menu-option-hover-bg);
+        border-color: var(--ao3th-menu-option-hover-border);
       }
 
       [data-action="highlight"]:hover {
-        background: #ffe9b5;
+        background: var(--ao3th-menu-highlight-hover-bg);
       }
 
       [data-action="warn"]:hover {
-        background: #ead8d4;
+        background: var(--ao3th-menu-warn-hover-bg);
       }
     }
 
@@ -449,9 +450,9 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
       gap: 12px;
       box-sizing: border-box;
       padding: 10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
-      border-top: 1px solid #111111;
-      background: #ffffff;
-      color: #111111;
+      border-top: 1px solid var(--ao3th-menu-border);
+      background: var(--ao3th-menu-bg);
+      color: var(--ao3th-menu-text);
       font: 400 15px/1.3 ${FONT_STACK};
       pointer-events: auto;
     }
@@ -460,10 +461,10 @@ function injectShadowStyles(root: ShadowRoot, settings: Settings): void {
     [data-ao3th-menu-cancel] {
       min-height: 44px;
       padding: 0 16px;
-      border: 1px solid #111111;
+      border: 1px solid var(--ao3th-menu-border);
       border-radius: 0;
-      background: #ffffff;
-      color: #111111;
+      background: var(--ao3th-menu-bg);
+      color: var(--ao3th-menu-text);
       cursor: pointer;
       font: 600 15px/1 ${FONT_STACK};
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ACTION_STYLES } from "../core/actionStyles";
+import { DEFAULT_ACTION_STYLES, resolveDarkActionColors } from "../core/actionStyles";
 import css from "./content.css?raw";
 
 // content.css shares the light DOM with arbitrary AO3 site skins (BUG-002:
@@ -9,13 +9,21 @@ import css from "./content.css?raw";
 const LIGHT_ROOT = ":root";
 const DARK_ROOT = ':root[data-ao3th-surface="dark"]';
 
-// Set at runtime from the user's chosen action styles (renderer.ts); the CSS
-// fallback is the only place a literal color may appear outside the root blocks.
+// Set inline at runtime from the user's chosen action styles (renderer.ts);
+// the CSS fallbacks in the root blocks must match the defaults.
+const DARK_DEFAULTS = {
+  highlight: resolveDarkActionColors(DEFAULT_ACTION_STYLES.highlight),
+  warn: resolveDarkActionColors(DEFAULT_ACTION_STYLES.warn),
+};
 const USER_STYLE_FALLBACKS: Record<string, string> = {
-  "--ao3th-highlight-bg": DEFAULT_ACTION_STYLES.highlight.backgroundColor,
-  "--ao3th-highlight-text": DEFAULT_ACTION_STYLES.highlight.textColor,
-  "--ao3th-warn-bg": DEFAULT_ACTION_STYLES.warn.backgroundColor,
-  "--ao3th-warn-text": DEFAULT_ACTION_STYLES.warn.textColor,
+  "--ao3th-user-highlight-bg": DEFAULT_ACTION_STYLES.highlight.backgroundColor,
+  "--ao3th-user-highlight-text": DEFAULT_ACTION_STYLES.highlight.textColor,
+  "--ao3th-user-warn-bg": DEFAULT_ACTION_STYLES.warn.backgroundColor,
+  "--ao3th-user-warn-text": DEFAULT_ACTION_STYLES.warn.textColor,
+  "--ao3th-user-highlight-bg-dark": DARK_DEFAULTS.highlight.backgroundColor,
+  "--ao3th-user-highlight-text-dark": DARK_DEFAULTS.highlight.textColor,
+  "--ao3th-user-warn-bg-dark": DARK_DEFAULTS.warn.backgroundColor,
+  "--ao3th-user-warn-text-dark": DARK_DEFAULTS.warn.textColor,
 };
 
 const COLOR_LITERAL =
@@ -49,10 +57,12 @@ describe("content.css skin compatibility", () => {
   });
 
   it("keeps user style fallbacks in sync with the default action styles", () => {
-    const mismatches = [...css.matchAll(/var\((--ao3th-(?:highlight|warn)-(?:bg|text))\s*,\s*([^)]+)\)/g)]
+    const usages = [...css.matchAll(/var\((--ao3th-user-[\w-]+)\s*,\s*([^)]+)\)/g)];
+    expect(usages.map(([, name]) => name).sort()).toEqual(Object.keys(USER_STYLE_FALLBACKS).sort());
+
+    const mismatches = usages
       .filter(([, name, fallback]) => fallback.trim().toLowerCase() !== USER_STYLE_FALLBACKS[name]?.toLowerCase())
       .map(([usage]) => usage);
-
     expect(mismatches).toEqual([]);
   });
 
@@ -100,5 +110,5 @@ function rootVariables(selector: string): string[] {
 }
 
 function stripUserStyleFallbacks(value: string): string {
-  return value.replace(/var\(--ao3th-(?:highlight|warn)-(?:bg|text)\s*,\s*[^)]+\)/g, "");
+  return value.replace(/var\(--ao3th-user-[\w-]+\s*,\s*[^)]+\)/g, "");
 }

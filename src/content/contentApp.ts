@@ -14,7 +14,8 @@ import {
 import { debounce as defaultDebounce } from "../shared/utils";
 import { parseAo3Works as defaultParseAo3Works } from "./ao3Parser";
 import { calculateHitStats as defaultCalculateHitStats } from "./hitStats";
-import { syncPageSurface } from "./pageSurface";
+import { syncPageSurface, type PageSurface } from "./pageSurface";
+import { recordAo3Surface } from "../shared/theme";
 import {
   startPageObserver as defaultStartPageObserver,
   stopPageObserver as defaultStopPageObserver,
@@ -57,6 +58,8 @@ export interface ContentAppDeps {
   ): HitStats;
   startPageObserver(onDomChange: () => void): void;
   stopPageObserver(): void;
+  /** Remembers the AO3 skin's surface so extension pages can follow it (D020). */
+  recordPageSurface?(surface: PageSurface): Promise<void>;
   debounce<T extends (...args: Parameters<T>) => void>(
     fn: T,
     delayMs: number
@@ -266,7 +269,8 @@ export async function startContentApp(deps: ContentAppDeps = createRealDeps()): 
 
   function safeSyncPageSurface(): void {
     try {
-      syncPageSurface();
+      const surface = syncPageSurface();
+      deps.recordPageSurface?.(surface).catch(deps.logError);
     } catch (error) {
       deps.logError(error);
     }
@@ -313,6 +317,7 @@ function createRealDeps(): ContentAppDeps {
     calculateHitStats: defaultCalculateHitStats,
     startPageObserver: defaultStartPageObserver,
     stopPageObserver: defaultStopPageObserver,
+    recordPageSurface: recordAo3Surface,
     debounce: defaultDebounce,
     addMessageListener: (callback) => {
       const onMessage = getExtensionApi<ChromeLike>().runtime?.onMessage;

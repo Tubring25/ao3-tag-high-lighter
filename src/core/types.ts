@@ -14,10 +14,18 @@ export type HideWorkMode = "collapse" | "hide";
 
 export type LanguagePreference = "auto" | "en" | "zh_CN";
 
-export interface RuleActionStyle {
-  label: string;
+/** Extension pages only; AO3 pages always follow the AO3 site skin (D020). */
+export type ThemePreference = "auto" | "light" | "dark";
+
+export interface ActionColorPair {
   backgroundColor: string;
   textColor: string;
+}
+
+export interface RuleActionStyle extends ActionColorPair {
+  label: string;
+  /** User override for dark AO3 skins; absent means derived automatically. */
+  dark?: ActionColorPair;
 }
 
 export type RuleActionStyles = Record<CustomizableRuleAction, RuleActionStyle>;
@@ -44,6 +52,7 @@ export interface Settings {
   hideWorkMode: HideWorkMode;
   enableOnWorkDetailPage: boolean;
   languagePreference: LanguagePreference;
+  themePreference: ThemePreference;
   actionStyles: RuleActionStyles;
 }
 

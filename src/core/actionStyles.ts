@@ -1,4 +1,11 @@
-import type { CustomizableRuleAction, RuleAction, RuleActionStyle, RuleActionStyles } from "./types";
+import { deriveDarkColors } from "./color";
+import type {
+  ActionColorPair,
+  CustomizableRuleAction,
+  RuleAction,
+  RuleActionStyle,
+  RuleActionStyles,
+} from "./types";
 
 export interface RuleActionStylePreset extends RuleActionStyle {
   name: string;
@@ -66,4 +73,9 @@ export function getActionLabel(
 ): string {
   if (action === "hideWork") return "Collapse work";
   return actionStyles[action].label;
+}
+
+/** Colors for dark AO3 skins: the user's override, else derived from the light pair. */
+export function resolveDarkActionColors(style: RuleActionStyle): ActionColorPair {
+  return style.dark ?? deriveDarkColors(style);
 }

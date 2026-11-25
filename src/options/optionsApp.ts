@@ -1,6 +1,7 @@
 import type {
   CustomizableRuleAction,
   LanguagePreference,
+  ThemePreference,
   MatchMode,
   Rule,
   RuleAction,
@@ -8,7 +9,9 @@ import type {
   Settings,
   TagCategory,
 } from "../core/types";
-import { ACTION_STYLE_PRESETS } from "../core/actionStyles";
+import { ACTION_STYLE_PRESETS, resolveDarkActionColors } from "../core/actionStyles";
+import { applyActionColors } from "../shared/actionColors";
+import { deriveDarkColors } from "../core/color";
 import { LOG_PREFIX } from "../shared/constants";
 import { AO3_HOST, getCustomHosts, parseCustomHostInput, toCustomOriginPattern } from "../shared/customHosts";
 import { getExtensionApi } from "../shared/extensionApi";
@@ -198,7 +201,11 @@ export async function renderOptionsApp(
     note.className = "options-sidebar-note";
     note.textContent = t("optionsSavedInBrowser");
 
-    sidebar.append(brand, nav, createLanguageSetting(), note);
+    const preferences = document.createElement("div");
+    preferences.className = "options-sidebar-settings";
+    preferences.append(createLanguageSetting(), createThemeSetting());
+
+    sidebar.append(brand, nav, preferences, note);
     return sidebar;
   }
 
@@ -224,6 +231,33 @@ export async function renderOptionsApp(
         setLanguagePreference(settings.languagePreference);
         applyDocumentLanguage();
         renderPage();
+      });
+    });
+
+    control.append(label, select);
+    return control;
+  }
+
+  function createThemeSetting(): HTMLElement {
+    const control = document.createElement("label");
+    control.className = "options-language-control";
+    control.dataset.optionsSidebarControl = "true";
+
+    const label = document.createElement("span");
+    label.className = "options-language-label";
+    label.textContent = t("themeLabel");
+
+    const select = document.createElement("select");
+    select.dataset.optionsTheme = "true";
+    appendOption(select, "auto", t("themeAuto"));
+    appendOption(select, "light", t("themeLight"));
+    appendOption(select, "dark", t("themeDark"));
+    select.value = settings.themePreference;
+    select.addEventListener("change", () => {
+      const themePreference = select.value as ThemePreference;
+      // The page theme follows the storage change (src/shared/theme.ts).
+      void withStorageErrorHandling(async () => {
+        settings = await deps.saveSettings({ themePreference });
       });
     });
 
@@ -555,11 +589,7 @@ export async function renderOptionsApp(
     const badge = document.createElement("div");
     badge.className = `${className} is-${action}`;
     badge.textContent = text;
-    if (action !== "hideWork") {
-      const style = settings.actionStyles[action];
-      badge.style.backgroundColor = style.backgroundColor;
-      badge.style.color = style.textColor;
-    }
+    if (action !== "hideWork") applyActionColors(badge, settings.actionStyles[action]);
     return badge;
   }
 
@@ -718,7 +748,11 @@ export async function renderOptionsApp(
     footer.appendChild(submit);
     form.appendChild(footer);
 
-    form.addEventListener("input", () => updateStylePreviews(form));
+    form.addEventListener("input", (event) => {
+      markDarkStyleCustom(form, event.target);
+      syncAutoDarkStyles(form);
+      updateStylePreviews(form);
+    });
     form.addEventListener("click", (event) => handleStylePresetClick(event, form));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -1196,9 +1230,56 @@ export async function renderOptionsApp(
       createStyleInput(`${action}TextColor`, t("optionsStyleText"), "color", style.textColor)
     );
 
-    row.append(header, fields);
-    row.appendChild(createStylePresetPicker(action));
+    row.append(header, fields, createStylePresetPicker(action), createDarkStyleEditor(action, style));
     return row;
+  }
+
+  // Collapsed by default: dark colors are derived automatically (D020) and only
+  // users who want to override them need the pickers.
+  function createDarkStyleEditor(
+    action: CustomizableRuleAction,
+    style: RuleActionStyles["highlight"]
+  ): HTMLElement {
+    const dark = resolveDarkActionColors(style);
+    const details = document.createElement("details");
+    details.className = "style-dark-editor";
+    details.dataset.styleDark = action;
+
+    const summary = document.createElement("summary");
+    const title = document.createElement("span");
+    title.textContent = t("optionsStyleDark");
+    const surface = document.createElement("span");
+    surface.className = "style-dark-surface";
+    const preview = document.createElement("span");
+    preview.className = "style-preview";
+    preview.dataset.styleDarkPreview = action;
+    preview.textContent = getLocalizedCustomizableActionLabel(action, style);
+    preview.style.backgroundColor = dark.backgroundColor;
+    preview.style.color = dark.textColor;
+    surface.appendChild(preview);
+    summary.append(title, surface);
+
+    const mode = document.createElement("input");
+    mode.type = "hidden";
+    mode.name = `${action}DarkMode`;
+    mode.value = style.dark ? "custom" : "auto";
+
+    const fields = document.createElement("div");
+    fields.className = "style-dark-fields";
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "style-dark-reset";
+    reset.dataset.styleDarkReset = action;
+    reset.textContent = t("optionsStyleDarkReset");
+    reset.hidden = !style.dark;
+    fields.append(
+      createStyleInput(`${action}DarkBackgroundColor`, t("optionsStyleBackground"), "color", dark.backgroundColor),
+      createStyleInput(`${action}DarkTextColor`, t("optionsStyleText"), "color", dark.textColor),
+      reset
+    );
+
+    details.append(summary, mode, fields);
+    return details;
   }
 
   function createStylePresetPicker(action: CustomizableRuleAction): HTMLElement {
@@ -1419,18 +1500,50 @@ export async function renderOptionsApp(
 
 function readStyleForm(form: HTMLFormElement): RuleActionStyles {
   const formData = new FormData(form);
-  return {
-    highlight: {
-      label: String(formData.get("highlightLabel") ?? ""),
-      backgroundColor: String(formData.get("highlightBackgroundColor") ?? ""),
-      textColor: String(formData.get("highlightTextColor") ?? ""),
-    },
-    warn: {
-      label: String(formData.get("warnLabel") ?? ""),
-      backgroundColor: String(formData.get("warnBackgroundColor") ?? ""),
-      textColor: String(formData.get("warnTextColor") ?? ""),
-    },
+  const readStyle = (action: CustomizableRuleAction): RuleActionStyles["highlight"] => {
+    const style: RuleActionStyles["highlight"] = {
+      label: String(formData.get(`${action}Label`) ?? ""),
+      backgroundColor: String(formData.get(`${action}BackgroundColor`) ?? ""),
+      textColor: String(formData.get(`${action}TextColor`) ?? ""),
+    };
+    if (formData.get(`${action}DarkMode`) === "custom") {
+      style.dark = {
+        backgroundColor: String(formData.get(`${action}DarkBackgroundColor`) ?? ""),
+        textColor: String(formData.get(`${action}DarkTextColor`) ?? ""),
+      };
+    }
+    return style;
   };
+  return { highlight: readStyle("highlight"), warn: readStyle("warn") };
+}
+
+function markDarkStyleCustom(form: HTMLFormElement, target: EventTarget | null): void {
+  if (!(target instanceof HTMLInputElement)) return;
+  const match = /^(highlight|warn)Dark(?:Background|Text)Color$/.exec(target.name);
+  if (!match) return;
+  setDarkStyleMode(form, match[1] as CustomizableRuleAction, "custom");
+}
+
+function setDarkStyleMode(form: HTMLFormElement, action: CustomizableRuleAction, mode: "auto" | "custom"): void {
+  const modeInput = form.querySelector<HTMLInputElement>(`[name="${action}DarkMode"]`);
+  if (modeInput) modeInput.value = mode;
+  const reset = form.querySelector<HTMLElement>(`[data-style-dark-reset="${action}"]`);
+  if (reset) reset.hidden = mode === "auto";
+}
+
+// While a dark style is automatic, its pickers follow the light colors.
+function syncAutoDarkStyles(form: HTMLFormElement): void {
+  for (const action of ["highlight", "warn"] as const) {
+    if (form.querySelector<HTMLInputElement>(`[name="${action}DarkMode"]`)?.value !== "auto") continue;
+    const background = form.querySelector<HTMLInputElement>(`[name="${action}BackgroundColor"]`);
+    const text = form.querySelector<HTMLInputElement>(`[name="${action}TextColor"]`);
+    if (!background || !text) continue;
+    const dark = deriveDarkColors({ backgroundColor: background.value, textColor: text.value });
+    const darkBackground = form.querySelector<HTMLInputElement>(`[name="${action}DarkBackgroundColor"]`);
+    const darkText = form.querySelector<HTMLInputElement>(`[name="${action}DarkTextColor"]`);
+    if (darkBackground) darkBackground.value = dark.backgroundColor;
+    if (darkText) darkText.value = dark.textColor;
+  }
 }
 
 function updateStylePreviews(form: HTMLFormElement): void {
@@ -1442,6 +1555,15 @@ function updateStylePreviews(form: HTMLFormElement): void {
 function handleStylePresetClick(event: Event, form: HTMLFormElement): void {
   const target = event.target;
   if (!(target instanceof HTMLElement)) return;
+
+  const reset = target.closest<HTMLElement>("[data-style-dark-reset]");
+  const resetAction = reset?.dataset.styleDarkReset;
+  if (resetAction === "highlight" || resetAction === "warn") {
+    setDarkStyleMode(form, resetAction, "auto");
+    syncAutoDarkStyles(form);
+    updateStylePreviews(form);
+    return;
+  }
 
   const button = target.closest<HTMLButtonElement>("[data-style-preset-action]");
   if (!button) return;
@@ -1457,6 +1579,9 @@ function handleStylePresetClick(event: Event, form: HTMLFormElement): void {
 
   backgroundInput.value = button.dataset.backgroundColor ?? backgroundInput.value;
   textInput.value = button.dataset.textColor ?? textInput.value;
+  // A preset is a complete look, so its dark version is derived again.
+  setDarkStyleMode(form, action, "auto");
+  syncAutoDarkStyles(form);
   updateStylePreviews(form);
 }
 
@@ -1466,11 +1591,19 @@ function updateStylePreview(
   style: RuleActionStyles["highlight"]
 ): void {
   const preview = form.querySelector<HTMLElement>(`[data-style-preview="${action}"]`);
-  if (!preview) return;
+  if (preview) {
+    preview.textContent = style.label;
+    preview.style.backgroundColor = style.backgroundColor;
+    preview.style.color = style.textColor;
+  }
 
-  preview.textContent = style.label;
-  preview.style.backgroundColor = style.backgroundColor;
-  preview.style.color = style.textColor;
+  const darkPreview = form.querySelector<HTMLElement>(`[data-style-dark-preview="${action}"]`);
+  if (darkPreview) {
+    const dark = resolveDarkActionColors(style);
+    darkPreview.textContent = style.label;
+    darkPreview.style.backgroundColor = dark.backgroundColor;
+    darkPreview.style.color = dark.textColor;
+  }
 }
 
 function createTextField(name: string, label: string, value: string): HTMLElement {

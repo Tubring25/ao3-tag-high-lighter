@@ -6,7 +6,7 @@ import type {
   RuleActionStyles,
   TagMatch,
 } from "../core/types";
-import { DEFAULT_ACTION_STYLES } from "../core/actionStyles";
+import { DEFAULT_ACTION_STYLES, resolveDarkActionColors } from "../core/actionStyles";
 import { resolveHighestPriorityAction } from "../core/priority";
 import { applyWorkEffects, clearWorkEffects } from "./workEffects";
 
@@ -76,16 +76,16 @@ export function renderMatches(
 }
 
 function applyActionStyleVariables(actionStyles: RuleActionStyles): void {
-  document.documentElement.style.setProperty(
-    "--ao3th-highlight-bg",
-    actionStyles.highlight.backgroundColor
-  );
-  document.documentElement.style.setProperty(
-    "--ao3th-highlight-text",
-    actionStyles.highlight.textColor
-  );
-  document.documentElement.style.setProperty("--ao3th-warn-bg", actionStyles.warn.backgroundColor);
-  document.documentElement.style.setProperty("--ao3th-warn-text", actionStyles.warn.textColor);
+  // content.css maps these onto --ao3th-<action>-bg/text for light or dark skins.
+  const rootStyle = document.documentElement.style;
+  for (const action of ["highlight", "warn"] as const) {
+    const style = actionStyles[action];
+    const dark = resolveDarkActionColors(style);
+    rootStyle.setProperty(`--ao3th-user-${action}-bg`, style.backgroundColor);
+    rootStyle.setProperty(`--ao3th-user-${action}-text`, style.textColor);
+    rootStyle.setProperty(`--ao3th-user-${action}-bg-dark`, dark.backgroundColor);
+    rootStyle.setProperty(`--ao3th-user-${action}-text-dark`, dark.textColor);
+  }
 }
 
 interface ClearRenderOptions {
