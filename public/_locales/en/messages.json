@@ -50,6 +50,81 @@
   "labelContains": {
     "message": "Contains"
   },
+  "labelWord": {
+    "message": "Whole word"
+  },
+  "optionsExcludePatterns": {
+    "message": "Exclude patterns"
+  },
+  "optionsAddPattern": {
+    "message": "Add"
+  },
+  "optionsEditPattern": {
+    "message": "Edit $1"
+  },
+  "optionsRemovePattern": {
+    "message": "Remove $1"
+  },
+  "optionsPatternLimit": {
+    "message": "Up to $1 patterns"
+  },
+  "optionsInvalidPattern": {
+    "message": "Enter a valid pattern."
+  },
+  "optionsEditingHint": {
+    "message": "Press Esc to cancel editing. Use the button below to keep your changes."
+  },
+  "optionsAddingHint": {
+    "message": "Press Esc to cancel adding. Use the button below to keep your changes."
+  },
+  "optionsPatternRequired": {
+    "message": "Enter at least one pattern."
+  },
+  "optionsMovePatterns": {
+    "message": "Move $2 from “$1” ($3)."
+  },
+  "optionsMergeRule": {
+    "message": "Merge “$1” ($2) and delete the original rule on save."
+  },
+  "ruleChanged": {
+    "message": "This rule changed elsewhere. The editor has been refreshed."
+  },
+  "ruleMoveChanged": {
+    "message": "A source rule changed. Review the patterns to move and try again."
+  },
+  "guideWordSummary": {
+    "message": "Matches a whole word or phrase. “Ace” matches “Ace Character” and skips “Grace”."
+  },
+  "guideWordBestFor": {
+    "message": "Use when a short word also appears inside other words."
+  },
+  "quickAddJoinExisting": {
+    "message": "Add to existing rule"
+  },
+  "quickAddBack": {
+    "message": "Back"
+  },
+  "quickAddRuleSearch": {
+    "message": "Search patterns"
+  },
+  "quickAddRuleCount": {
+    "message": "$1 · $2 patterns"
+  },
+  "quickAddRuleFull": {
+    "message": "$1 · Full"
+  },
+  "quickAddNoRules": {
+    "message": "No rules to add to"
+  },
+  "quickAddNoResults": {
+    "message": "No rules found"
+  },
+  "quickAddJoined": {
+    "message": "Added to “$1”"
+  },
+  "quickAddRuleFullError": {
+    "message": "That rule is full. Pick another rule."
+  },
   "labelWildcard": {
     "message": "Wildcard"
   },
@@ -298,6 +373,9 @@
   },
   "optionsSave": {
     "message": "Save"
+  },
+  "optionsCancel": {
+    "message": "Cancel"
   },
   "optionsCreate": {
     "message": "Create"

@@ -4,7 +4,7 @@ import { applyDocumentLanguage, setLanguagePreference, t } from "../shared/i18n"
 
 type DemoAction = "highlight" | "warn" | "hideWork";
 type DemoCategory = "relationship" | "character" | "freeform";
-type MatchMode = "exact" | "contains" | "wildcard";
+type MatchMode = "exact" | "contains" | "word" | "wildcard";
 
 interface DemoTag {
   text: string;
@@ -165,7 +165,7 @@ export async function renderGuideApp(
     const modes = document.createElement("div");
     modes.className = "guide-segmented";
 
-    for (const mode of ["exact", "contains", "wildcard"] as const) {
+    for (const mode of ["exact", "contains", "word", "wildcard"] as const) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = mode === matchMode ? "is-selected" : "";
@@ -478,6 +478,17 @@ function getMatchModeGuide(matchMode: MatchMode): MatchModeGuide {
       examples: ["Gun Violence", "depictions of violence"],
       misses: [],
       bestFor: t("guideContainsBestFor"),
+    };
+  }
+
+  if (matchMode === "word") {
+    return {
+      label: t("labelWord"),
+      pattern: "Ace",
+      summary: t("guideWordSummary"),
+      examples: ["Ace Character"],
+      misses: ["Grace"],
+      bestFor: t("guideWordBestFor"),
     };
   }
 

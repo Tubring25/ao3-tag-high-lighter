@@ -194,7 +194,7 @@ describe("parseAo3Works", () => {
     const works = parseAo3Works(fixture);
     const rule: Rule = {
       id: "rule-fluff",
-      pattern: "Fluff",
+      patterns: ["Fluff"],
       action: "highlight",
       matchMode: "contains",
       category: "all",

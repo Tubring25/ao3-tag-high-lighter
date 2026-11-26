@@ -50,6 +50,81 @@
   "labelContains": {
     "message": "包含"
   },
+  "labelWord": {
+    "message": "包含整词"
+  },
+  "optionsExcludePatterns": {
+    "message": "排除文本"
+  },
+  "optionsAddPattern": {
+    "message": "添加"
+  },
+  "optionsEditPattern": {
+    "message": "编辑 $1"
+  },
+  "optionsRemovePattern": {
+    "message": "移除 $1"
+  },
+  "optionsPatternLimit": {
+    "message": "最多 $1 条"
+  },
+  "optionsInvalidPattern": {
+    "message": "请输入有效文本。"
+  },
+  "optionsEditingHint": {
+    "message": "按 Esc 取消编辑；点击底部按钮保留修改。"
+  },
+  "optionsAddingHint": {
+    "message": "按 Esc 取消添加；点击底部按钮保留修改。"
+  },
+  "optionsPatternRequired": {
+    "message": "请至少填一条匹配文本。"
+  },
+  "optionsMovePatterns": {
+    "message": "从「$1」（$3）移入 $2 条匹配文本。"
+  },
+  "optionsMergeRule": {
+    "message": "「$1」（$2）将并入此规则，保存后删除原规则。"
+  },
+  "ruleChanged": {
+    "message": "这条规则已在别处修改，已刷新编辑器。"
+  },
+  "ruleMoveChanged": {
+    "message": "来源规则已修改，请检查要移入的匹配文本后重试。"
+  },
+  "guideWordSummary": {
+    "message": "匹配完整的词或短语。Ace 会命中 Ace Character，但跳过 Grace。"
+  },
+  "guideWordBestFor": {
+    "message": "适合也可能出现在其他词里的短词。"
+  },
+  "quickAddJoinExisting": {
+    "message": "加入已有规则"
+  },
+  "quickAddBack": {
+    "message": "返回"
+  },
+  "quickAddRuleSearch": {
+    "message": "搜索匹配文本"
+  },
+  "quickAddRuleCount": {
+    "message": "$1 · $2 条匹配文本"
+  },
+  "quickAddRuleFull": {
+    "message": "$1 · 已满"
+  },
+  "quickAddNoRules": {
+    "message": "没有可加入的规则"
+  },
+  "quickAddNoResults": {
+    "message": "没有找到规则"
+  },
+  "quickAddJoined": {
+    "message": "已加入「$1」"
+  },
+  "quickAddRuleFullError": {
+    "message": "该规则已满，请选择其他规则。"
+  },
   "labelWildcard": {
     "message": "通配符"
   },
@@ -298,6 +373,9 @@
   },
   "optionsSave": {
     "message": "保存"
+  },
+  "optionsCancel": {
+    "message": "取消"
   },
   "optionsCreate": {
     "message": "创建"

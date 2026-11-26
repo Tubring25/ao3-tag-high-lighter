@@ -23,7 +23,9 @@ describe("renderGuideApp", () => {
     expect(container.querySelectorAll("[data-demo-tag]")).toHaveLength(8);
     expect(container.querySelector(".guide-demo")?.firstElementChild?.className).toBe("guide-preview");
     expect(container.querySelector(".guide-builder [data-demo-match-mode]")).toBeNull();
-    expect(container.querySelectorAll(".guide-matching [data-demo-match-mode]")).toHaveLength(3);
+    expect(container.querySelectorAll(".guide-matching [data-demo-match-mode]")).toHaveLength(4);
+    getButton(container, '[data-demo-match-mode="word"]').click();
+    expect(container.querySelector('[data-match-mode-preview="word"]')?.textContent).toContain("Grace");
     expect(container.querySelector(".guide-match-card")).toBeNull();
   });
 

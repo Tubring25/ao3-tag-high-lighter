@@ -45,7 +45,7 @@ export interface ContentAppDeps {
   mountHoverMenu(
     works: readonly ParsedWork[],
     settings: Settings,
-    options: Pick<HoverMenuOptions, "onRuleCreated" | "inputMode">
+    options: Pick<HoverMenuOptions, "onRuleCreated" | "inputMode" | "getRules">
   ): void;
   unmountHoverMenu(options?: { resetPickMode?: boolean }): void;
   detectInputMode(): QuickAddInputMode;
@@ -231,6 +231,7 @@ export async function startContentApp(deps: ContentAppDeps = createRealDeps()): 
 
       deps.mountHoverMenu(cachedWorks, cachedSettings, {
         onRuleCreated: handleQuickAddRuleCreated,
+        getRules: () => cachedRules,
         inputMode: deps.detectInputMode(),
       });
     } catch (error) {

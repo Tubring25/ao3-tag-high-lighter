@@ -432,6 +432,164 @@ button {
   white-space: nowrap;
 }
 
+.rule-pattern-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rule-pattern-count {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.options-editor.options-pattern-editor.is-open {
+  overflow-y: auto;
+}
+
+.pattern-field {
+  position: relative;
+  min-width: 0;
+}
+
+.pattern-field-label,
+.pattern-excludes summary {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pattern-excludes {
+  margin: 12px 0;
+}
+
+.pattern-excludes summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.pattern-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #8d969e;
+  background: #fff;
+}
+
+.pattern-box:focus-within {
+  outline: 1px solid #990000;
+}
+
+.pattern-chips {
+  display: contents;
+}
+
+.pattern-chips li {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid #b7bec6;
+  background: #eef1f4;
+  list-style: none;
+  font-size: 12px;
+}
+
+.pattern-chips li.is-moved {
+  border-style: dashed;
+}
+
+.pattern-chips li.is-editing {
+  outline: 1px solid #990000;
+}
+
+.pattern-chips button.pattern-edit {
+  min-width: 0;
+  padding: 4px 2px 4px 7px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.pattern-chips button,
+.pattern-add {
+  border: 0;
+  padding: 0 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.pattern-chips button:hover,
+.pattern-add:hover {
+  background: #dce1e6;
+}
+
+.pattern-box input[type="text"] {
+  flex: 1 1 7rem;
+  width: auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.pattern-hint,
+.pattern-merge-note {
+  margin: 6px 0 12px;
+  color: #5e2926;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pattern-merge-note p {
+  margin: 4px 0;
+}
+
+.pattern-suggestions {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 1;
+  box-sizing: border-box;
+  max-height: 220px;
+  margin: 0;
+  padding: 3px;
+  overflow-y: auto;
+  border: 1px solid #8d969e;
+  background: #fff;
+  color: #111;
+  font: 13px/1.4 var(--ao3th-font-ui);
+}
+
+.pattern-suggestions[popover] {
+  position: fixed;
+  inset: auto;
+}
+
+.pattern-suggestions li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pattern-suggestions li:hover,
+.pattern-suggestions [aria-selected="true"] {
+  background: #eef1f4;
+}
+
+.pattern-suggestions small {
+  color: #454a50;
+  text-align: end;
+}
+
 .rule-meta {
   color: #3f4348;
   font-size: 12px;
