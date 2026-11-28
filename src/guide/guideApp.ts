@@ -1,10 +1,13 @@
+import { ACTION_STYLE_PRESETS } from "../core/actionStyles";
+import { MAX_RULE_PATTERNS } from "../core/rulePatterns";
 import type { Settings } from "../core/types";
 import { getSettings as defaultGetSettings } from "../storage/settingsStorage";
-import { applyDocumentLanguage, setLanguagePreference, t } from "../shared/i18n";
+import { applyDocumentLanguage, getLocalizedPresetName, setLanguagePreference, t, type MessageKey } from "../shared/i18n";
+import { FEEDBACK_URL } from "../shared/links";
 
 type DemoAction = "highlight" | "warn" | "hideWork";
 type DemoCategory = "relationship" | "character" | "freeform";
-type MatchMode = "exact" | "contains" | "wildcard";
+type MatchMode = "exact" | "contains" | "word" | "wildcard";
 
 interface DemoTag {
   text: string;
@@ -18,6 +21,11 @@ interface MatchModeGuide {
   examples: readonly string[];
   misses: readonly string[];
   bestFor: string;
+}
+
+interface MultiNote {
+  title: MessageKey;
+  body: MessageKey;
 }
 
 interface WildcardCase {
@@ -40,6 +48,31 @@ const DEMO_TAGS: readonly DemoTag[] = [
 
 const DEMO_WORK_URL = "https://archiveofourown.org/works/40752774/chapters/102115695";
 
+/** Sections in page order. Each id is the anchor the quick-jump bar and `guide.html#id` links point at. */
+const SECTIONS = [
+  { id: "demo", label: () => t("guideTryIt") },
+  { id: "add", label: () => t("guideNavAdd") },
+  { id: "matching", label: () => t("guideNavMatching") },
+  { id: "patterns", label: () => t("guideNavPatterns") },
+  { id: "manage", label: () => t("guideNavManage") },
+  { id: "sites", label: () => t("guideNavSites") },
+] as const;
+
+/** One rule that shows all three ideas at once. A test runs it through the real matcher so the copy stays true. */
+const MULTI_EXAMPLE = {
+  matchMode: "contains",
+  patterns: ["Enemies to Lovers", "Enemy to Lover"],
+  excludes: ["Simps"],
+  matches: ["Enemies to Lovers", "Former Enemies to Lovers", "Enemy to Lover"],
+  misses: ["Simps to Enemies to Lovers", "Lovers to Enemies"],
+} as const;
+
+const MULTI_NOTES: readonly MultiNote[] = [
+  { title: "guideMultiMergeTitle", body: "guideMultiMergeBody" },
+  { title: "guideMultiExcludeTitle", body: "guideMultiExcludeBody" },
+  { title: "guideMultiModeTitle", body: "guideMultiModeBody" },
+];
+
 export interface GuideAppDeps {
   getSettings(): Promise<Settings>;
 }
@@ -61,8 +94,25 @@ export async function renderGuideApp(
   const shell = document.createElement("main");
   shell.className = "guide-shell";
 
-  shell.append(createHero(), createDemo(), createMatchingGuide(), createNextSteps());
+  shell.append(
+    createHero(),
+    createSectionNav(),
+    createDemo(),
+    createAddGuide(),
+    createMatchingGuide(),
+    createMultiPatternGuide(),
+    createManageGuide(),
+    createSitesGuide(),
+    createFeedback()
+  );
   container.appendChild(shell);
+  scrollToHashSection();
+
+  /** The page renders after the browser has already tried the `#id` in the address, so jump once it exists. */
+  function scrollToHashSection(): void {
+    const target = SECTIONS.find(({ id }) => `#${id}` === location.hash);
+    if (target) shell.querySelector<HTMLElement>(`#${target.id}`)?.scrollIntoView?.({ behavior: "instant" });
+  }
 
   function createHero(): HTMLElement {
     const hero = document.createElement("section");
@@ -85,6 +135,18 @@ export async function renderGuideApp(
 
     hero.append(copy, jump);
     return hero;
+  }
+
+  function createSectionNav(): HTMLElement {
+    const nav = document.createElement("nav");
+    nav.className = "guide-nav";
+    nav.setAttribute("aria-label", t("guideOnThisPage"));
+    for (const { id, label } of SECTIONS) {
+      const link = createTextElement("a", label());
+      link.href = `#${id}`;
+      nav.appendChild(link);
+    }
+    return nav;
   }
 
   function createDemo(): HTMLElement {
@@ -165,7 +227,7 @@ export async function renderGuideApp(
     const modes = document.createElement("div");
     modes.className = "guide-segmented";
 
-    for (const mode of ["exact", "contains", "wildcard"] as const) {
+    for (const mode of ["exact", "contains", "word", "wildcard"] as const) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = mode === matchMode ? "is-selected" : "";
@@ -348,47 +410,208 @@ export async function renderGuideApp(
   }
 
   function createMatchingGuide(): HTMLElement {
-    const section = document.createElement("section");
-    section.className = "guide-matching";
-
-    const header = document.createElement("div");
-    header.className = "guide-section-header";
-    const title = document.createElement("h2");
-    title.textContent = t("guideMatchingModesTitle");
-    const body = document.createElement("p");
-    body.textContent = t("guideMatchingModesBody");
-    header.append(title, body);
+    const section = createSection("matching", "guide-matching", t("guideMatchingModesTitle"), t("guideMatchingModesBody"));
 
     const control = document.createElement("div");
     control.className = "guide-match-mode-control";
     control.appendChild(createMatchPicker());
 
-    section.append(header, control);
+    section.appendChild(control);
     return section;
   }
 
-  function createNextSteps(): HTMLElement {
-    const section = document.createElement("section");
-    section.className = "guide-next";
+  /** Static on purpose: it shows the idea, and the matching modes above already have the interactive part. */
+  function createMultiPatternGuide(): HTMLElement {
+    const section = createSection("patterns", "guide-multi", t("guideMultiTitle"), t("guideMultiBody", [MAX_RULE_PATTERNS]));
+    section.append(createMultiExample(), createMultiNotes());
+    return section;
+  }
 
-    const title = document.createElement("h2");
-    title.textContent = t("guideNextTitle");
-    section.appendChild(title);
+  function createMultiExample(): HTMLElement {
+    const chips = (texts: readonly string[], name: string): HTMLElement => {
+      const list = document.createElement("ul");
+      list.className = "guide-chips";
+      list.dataset.guideChips = name;
+      for (const text of texts) list.appendChild(createTextElement("li", text));
+      return list;
+    };
 
-    const steps = [
-      [t("guideStepAo3Title"), t("guideStepAo3Body")],
-      [t("guideStepSafeTitle"), t("guideStepSafeBody")],
-      [t("guideStepTuneTitle"), t("guideStepTuneBody")],
-    ] as const;
+    const rule = document.createElement("div");
+    rule.className = "guide-multi-rule";
+    rule.append(
+      createExampleRow(t("guideMatchMode"), createTextElement("code", getMatchModeGuide(MULTI_EXAMPLE.matchMode).label)),
+      createExampleRow(t("optionsFieldPattern"), chips(MULTI_EXAMPLE.patterns, "patterns")),
+      createExampleRow(t("optionsExcludePatterns"), chips(MULTI_EXAMPLE.excludes, "excludes"))
+    );
 
-    const list = document.createElement("ol");
-    for (const [stepTitle, text] of steps) {
+    const result = document.createElement("div");
+    result.className = "guide-multi-result";
+    result.append(
+      createMatchSampleRow(t("guideMatches"), MULTI_EXAMPLE.matches, true),
+      createMatchSampleRow(t("guideSkips"), MULTI_EXAMPLE.misses, false)
+    );
+
+    const box = document.createElement("div");
+    box.className = "guide-multi-example";
+    box.dataset.matchMode = MULTI_EXAMPLE.matchMode;
+    box.append(rule, result);
+    return box;
+  }
+
+  function createMultiNotes(): HTMLElement {
+    const args = [[], [MULTI_EXAMPLE.excludes[0]], [getMatchModeGuide(MULTI_EXAMPLE.matchMode).label]];
+    const list = document.createElement("ul");
+    list.className = "guide-multi-notes";
+    MULTI_NOTES.forEach((note, index) => {
       const item = document.createElement("li");
-      item.append(createTextElement("strong", stepTitle), createTextElement("span", text));
+      item.append(createTextElement("strong", t(note.title)), createTextElement("span", t(note.body, args[index])));
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  function createExampleRow(label: string, content: HTMLElement): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "guide-multi-row";
+    row.append(createTextElement("span", label), content);
+    return row;
+  }
+
+  function createSection(id: string, className: string, title: string, body?: string): HTMLElement {
+    const section = document.createElement("section");
+    section.id = id;
+    section.className = `guide-section ${className}`;
+    const header = document.createElement("div");
+    header.className = "guide-section-header";
+    header.appendChild(createTextElement("h2", title));
+    if (body) header.appendChild(createTextElement("p", body));
+    section.appendChild(header);
+    return section;
+  }
+
+  function createSteps(title: string | null, steps: readonly string[]): HTMLElement {
+    const group = document.createElement("div");
+    group.className = "guide-steps";
+    if (title) group.appendChild(createTextElement("h3", title));
+    const list = document.createElement("ol");
+    for (const step of steps) list.appendChild(createTextElement("li", step));
+    group.appendChild(list);
+    return group;
+  }
+
+  function createAddGuide(): HTMLElement {
+    const section = createSection("add", "guide-add", t("guideAddTitle"), t("guideAddBody"));
+    const layout = document.createElement("div");
+    layout.className = "guide-add-layout";
+    layout.append(
+      createQuickAddMock(),
+      createSteps(null, [
+        t("guideAddDesktopStep1"),
+        t("guideAddDesktopStep2"),
+        t("guideAddDesktopStep3", [t("quickAddJoinExisting")]),
+      ])
+    );
+    const note = createTextElement("p", t("guideAddToggle"));
+    note.className = "guide-note";
+    section.append(layout, note);
+    return section;
+  }
+
+  /** A still picture of the quick-add menu, built from the menu's own copy so the labels stay in sync. */
+  function createQuickAddMock(): HTMLElement {
+    const tagText = "Slow Burn";
+    const figure = document.createElement("figure");
+    figure.className = "guide-quick-add";
+
+    const tag = document.createElement("p");
+    tag.className = "guide-quick-add-tag";
+    const plus = createTextElement("span", "+");
+    plus.className = "guide-quick-add-plus";
+    plus.setAttribute("aria-hidden", "true");
+    tag.append(createTextElement("span", tagText), plus);
+
+    const menu = document.createElement("div");
+    menu.className = "guide-quick-add-menu";
+    const options = document.createElement("ul");
+    for (const label of [t("actionHighlightTag"), t("actionWarnWork"), t("actionCollapseWork")]) {
+      options.appendChild(createTextElement("li", label));
+    }
+    const join = createTextElement("li", t("quickAddJoinExisting"));
+    join.className = "is-join";
+    const chevron = createTextElement("span", "›");
+    chevron.setAttribute("aria-hidden", "true");
+    join.appendChild(chevron);
+    options.appendChild(join);
+    menu.append(createTextElement("p", t("hoverAddRuleFor", [tagText])), options);
+
+    figure.append(tag, menu);
+    return figure;
+  }
+
+  function createManageGuide(): HTMLElement {
+    const section = createSection(
+      "manage",
+      "guide-manage",
+      t("guideManageTitle"),
+      t("guideManageBody", [t("popupManageRules")])
+    );
+    const list = document.createElement("dl");
+    list.className = "guide-topics";
+    const topics: ReadonlyArray<readonly [string, string, HTMLElement?]> = [
+      [t("guidePauseTitle"), t("guidePauseBody")],
+      [t("guideCategoryTitle"), t("guideCategoryBody")],
+      [t("guideStylesTitle"), t("guideStylesBody"), createPalettePreview()],
+    ];
+    for (const [title, body, extra] of topics) {
+      const item = document.createElement("div");
+      const text = createTextElement("dd", body);
+      item.append(createTextElement("dt", title), text);
+      if (extra) item.appendChild(extra);
       list.appendChild(item);
     }
     section.appendChild(list);
     return section;
+  }
+
+  function createPalettePreview(): HTMLElement {
+    const wrapper = document.createElement("dd");
+    wrapper.className = "guide-palettes";
+    const list = document.createElement("ul");
+    list.setAttribute("aria-label", t("optionsRecommendedPalettes"));
+    for (const preset of [...ACTION_STYLE_PRESETS.highlight, ...ACTION_STYLE_PRESETS.warn]) {
+      const item = createTextElement("li", getLocalizedPresetName(preset.name));
+      item.style.backgroundColor = preset.backgroundColor;
+      item.style.color = preset.textColor;
+      list.appendChild(item);
+    }
+    wrapper.appendChild(list);
+    return wrapper;
+  }
+
+  function createSitesGuide(): HTMLElement {
+    const section = createSection("sites", "guide-sites", t("guideSitesTitle"), t("optionsSitesHint"));
+    const note = createTextElement("p", t("optionsSitesTrustNote"));
+    note.className = "guide-note";
+    section.append(
+      createSteps(null, [
+        t("guideSitesStep1", [t("optionsSites"), t("optionsAddSite")]),
+        t("guideSitesStep2", [t("optionsSiteEnable")]),
+        t("guideSitesStep3"),
+      ]),
+      note
+    );
+    return section;
+  }
+
+  function createFeedback(): HTMLElement {
+    const footer = document.createElement("footer");
+    footer.className = "guide-feedback";
+    const link = createTextElement("a", t("guideFeedbackLink"));
+    link.href = FEEDBACK_URL;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    footer.append(createTextElement("span", t("guideFeedbackPrompt")), link);
+    return footer;
   }
 
   function createFieldGroup(label: string): HTMLElement {
@@ -464,7 +687,7 @@ function getMatchModeGuide(matchMode: MatchMode): MatchModeGuide {
       label: t("labelExact"),
       pattern: "Happy Ending",
       summary: t("guideExactSummary"),
-      examples: ["Happy Ending"],
+      examples: ["Happy Ending", "happy-ending"],
       misses: ["Happy Endings", "Angst with a Happy Ending"],
       bestFor: t("guideExactBestFor"),
     };
@@ -478,6 +701,17 @@ function getMatchModeGuide(matchMode: MatchMode): MatchModeGuide {
       examples: ["Gun Violence", "depictions of violence"],
       misses: [],
       bestFor: t("guideContainsBestFor"),
+    };
+  }
+
+  if (matchMode === "word") {
+    return {
+      label: t("labelWord"),
+      pattern: "Ace",
+      summary: t("guideWordSummary"),
+      examples: ["Ace Character"],
+      misses: ["Grace"],
+      bestFor: t("guideWordBestFor"),
     };
   }
 

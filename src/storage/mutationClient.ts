@@ -1,9 +1,12 @@
 import type { Rule, Settings } from "../core/types";
+import type { RuleUpdateInput, SaveRuleEditInput, SaveRuleEditResult } from "./ruleStorage";
 import { findExtensionApi } from "../shared/extensionApi";
 
 export interface StorageOperations {
   addRule: { args: [Omit<Rule, "id" | "createdAt" | "updatedAt">]; result: Rule };
-  updateRule: { args: [string, Partial<Omit<Rule, "id" | "createdAt">>]; result: Rule };
+  updateRule: { args: [string, RuleUpdateInput]; result: Rule };
+  saveRuleEdit: { args: [SaveRuleEditInput]; result: SaveRuleEditResult };
+  appendPattern: { args: [string, string]; result: Rule };
   deleteRule: { args: [string]; result: void };
   deleteRules: { args: [readonly string[]]; result: void };
   toggleRule: { args: [string]; result: Rule };
@@ -20,7 +23,7 @@ export type StorageMutation = {
 }[keyof StorageOperations];
 
 export type StorageMutationResponse =
-  | { ok: true; value?: Rule | Settings | void }
+  | { ok: true; value?: StorageOperations[keyof StorageOperations]["result"]; unchanged?: true }
   | { ok: false; error: string };
 
 export async function requestMutation<Operation extends keyof StorageOperations>(

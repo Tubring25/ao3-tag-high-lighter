@@ -1,4 +1,5 @@
 import type { MatchMode, Rule, RuleAction, Settings, TagCategory } from "../core/types";
+import { FEEDBACK_URL } from "../shared/links";
 import { DEFAULT_SETTINGS } from "../storage/settingsStorage";
 import { renderOptionsApp, type OptionsAppDeps } from "./optionsApp";
 
@@ -14,6 +15,9 @@ describe("renderOptionsApp", () => {
     expect(container.querySelector<HTMLAnchorElement>(".options-guide-link")?.getAttribute("href")).toBe(
       "guide.html"
     );
+    const feedback = container.querySelector<HTMLAnchorElement>("[data-options-feedback]");
+    expect(feedback?.href).toBe(FEEDBACK_URL);
+    expect(feedback?.target).toBe("_blank");
     expect(container.querySelectorAll("[data-rule-row]")).toHaveLength(2);
     expect(getContentGrid(container).className).not.toContain("has-editor");
   });
@@ -125,16 +129,31 @@ describe("renderOptionsApp", () => {
     expect(container.textContent).toContain("Editing “Angst”");
   });
 
-  it("opens the editor for add mode without showing a cancel action", async () => {
+  it.each([
+    { opener: "[data-options-add]", title: "New rule", action: "highlight" },
+    { opener: '[data-rule-action="edit"][data-rule-id="rule-2"]', title: "Editing “Angst”", action: "warn" },
+  ])("discards the rule draft when cancelling $title", async ({ opener, title, action }) => {
     const container = document.createElement("div");
+    const deps = createDeps();
 
-    await renderOptionsApp(container, createDeps());
-    getButton(container, "[data-options-add]").click();
+    await renderOptionsApp(container, deps);
+    getButton(container, opener).click();
+    expect(getEditor(container).textContent).toContain(title);
+    getInput(container, "[name=pattern]").value = "Unsaved text";
+    getSelect(container, "[name=action]").value = "hideWork";
+    getForm(container).dispatchEvent(new Event("input"));
 
-    expect(getContentGrid(container).className).toContain("has-editor");
-    expect(getEditor(container).className).toContain("is-open");
-    expect(container.textContent).toContain("New rule");
-    expect(container.textContent).not.toContain("Cancel");
+    const cancel = getButton(getForm(container), "[data-editor-cancel]");
+    expect(cancel.textContent).toBe("Cancel");
+    expect(cancel.type).toBe("button");
+    cancel.click();
+
+    expect(getEditor(container).ariaHidden).toBe("true");
+    expect(deps.saveRuleEdit).not.toHaveBeenCalled();
+
+    getButton(container, opener).click();
+    expect(getInput(container, "[name=pattern]").value).toBe("");
+    expect(getSelect(container, "[name=action]").value).toBe(action);
   });
 
   it("opens and saves global tag styles from the drawer", async () => {
@@ -174,6 +193,27 @@ describe("renderOptionsApp", () => {
     expect(getContentGrid(container).className).not.toContain("has-editor");
   });
 
+  it("discards tag style changes when cancelling", async () => {
+    const container = document.createElement("div");
+    const deps = createDeps();
+    await renderOptionsApp(container, deps);
+    getButton(container, "[data-options-styles]").click();
+    getInput(container, '[name="highlightLabel"]').value = "Unsaved label";
+    getButton(container, '[data-style-preset-action="highlight"][data-background-color="#e7f4ec"]').click();
+
+    const cancel = getButton(getStyleForm(container), "[data-editor-cancel]");
+    expect(cancel.type).toBe("button");
+    cancel.click();
+
+    expect(getEditor(container).ariaHidden).toBe("true");
+    expect(container.querySelector("[data-style-form]")).toBeNull();
+    expect(deps.saveSettings).not.toHaveBeenCalled();
+
+    getButton(container, "[data-options-styles]").click();
+    expect(getInput(container, '[name="highlightLabel"]').value).toBe(DEFAULT_SETTINGS.actionStyles.highlight.label);
+    expect(getInput(container, '[name="highlightBackgroundColor"]').value).toBe(DEFAULT_SETTINGS.actionStyles.highlight.backgroundColor);
+  });
+
   it("fills color inputs and updates the preview when a recommended palette is selected", async () => {
     const container = document.createElement("div");
 
@@ -207,7 +247,7 @@ describe("renderOptionsApp", () => {
 
     await renderOptionsApp(
       container,
-      createDeps({ listRules: vi.fn(async () => [createRule({ pattern: longPattern })]) })
+      createDeps({ listRules: vi.fn(async () => [createRule({ patterns: [longPattern] })]) })
     );
 
     expect(container.querySelector<HTMLElement>(".rule-pattern")?.title).toBe(longPattern);
@@ -215,10 +255,10 @@ describe("renderOptionsApp", () => {
 
   it("adds a new rule from the form", async () => {
     const container = document.createElement("div");
-    const createdRule = createRule({ id: "rule-3", pattern: "Fluff", action: "warn" });
-    const addRule = vi.fn(async () => createdRule);
+    const createdRule = createRule({ id: "rule-3", patterns: ["Fluff"], action: "warn" });
+    const saveRuleEdit = vi.fn(async () => ({ rule: createdRule, deletedRuleIds: [] }));
 
-    await renderOptionsApp(container, createDeps({ addRule }));
+    await renderOptionsApp(container, createDeps({ saveRuleEdit }));
     getButton(container, "[data-options-add]").click();
     getInput(container, '[name="pattern"]').value = "Fluff";
     getSelect(container, '[name="action"]').value = "warn";
@@ -227,36 +267,36 @@ describe("renderOptionsApp", () => {
     getForm(container).dispatchEvent(new SubmitEvent("submit"));
     await flushAsyncHandlers();
 
-    expect(addRule).toHaveBeenCalledWith({
-      pattern: "Fluff",
+    expect(saveRuleEdit).toHaveBeenCalledWith(expect.objectContaining({ id: null, movedFrom: [], fields: expect.objectContaining({
+      patterns: ["Fluff"],
       action: "warn",
       matchMode: "contains",
       category: "freeform",
       enabled: true,
       source: "manual",
-    });
+    }) }));
     expect(container.textContent).toContain("Fluff");
     expect(getContentGrid(container).className).not.toContain("has-editor");
   });
 
   it("edits an existing rule from the form", async () => {
     const container = document.createElement("div");
-    const updatedRule = createRule({ id: "rule-1", pattern: "Slow Burn Updated" });
-    const updateRule = vi.fn(async () => updatedRule);
+    const updatedRule = createRule({ id: "rule-1", patterns: ["Slow Burn Updated"] });
+    const saveRuleEdit = vi.fn(async () => ({ rule: updatedRule, deletedRuleIds: [] }));
 
-    await renderOptionsApp(container, createDeps({ updateRule }));
+    await renderOptionsApp(container, createDeps({ saveRuleEdit }));
     getButton(container, '[data-rule-action="edit"][data-rule-id="rule-1"]').click();
     getInput(container, '[name="pattern"]').value = "Slow Burn Updated";
     getForm(container).dispatchEvent(new SubmitEvent("submit"));
     await flushAsyncHandlers();
 
-    expect(updateRule).toHaveBeenCalledWith("rule-1", {
-      pattern: "Slow Burn Updated",
+    expect(saveRuleEdit).toHaveBeenCalledWith(expect.objectContaining({ id: "rule-1", baseUpdatedAt: 1, movedFrom: [], fields: expect.objectContaining({
+      patterns: ["Slow Burn", "Slow Burn Updated"],
       action: "highlight",
       matchMode: "exact",
       category: "freeform",
       enabled: true,
-    });
+    }) }));
     expect(container.textContent).toContain("Slow Burn Updated");
     expect(getContentGrid(container).className).not.toContain("has-editor");
   });
@@ -373,11 +413,11 @@ describe("renderOptionsApp", () => {
 function createDeps(overrides: Partial<OptionsAppDeps> = {}): OptionsAppDeps {
   return {
     listRules: vi.fn(async () => [
-      createRule({ id: "rule-1", pattern: "Slow Burn", action: "highlight" }),
-      createRule({ id: "rule-2", pattern: "Angst", action: "warn", enabled: false }),
+      createRule({ id: "rule-1", patterns: ["Slow Burn"], action: "highlight" }),
+      createRule({ id: "rule-2", patterns: ["Angst"], action: "warn", enabled: false }),
     ]),
-    addRule: vi.fn(async (input) => createRule({ id: "rule-created", ...input })),
-    updateRule: vi.fn(async (id, patch) => createRule({ id, ...patch })),
+    saveRuleEdit: vi.fn(async ({ id, fields }) => ({ rule: createRule({ ...fields, id: id ?? "rule-created" }), deletedRuleIds: [] })),
+    addRulesListener: vi.fn(),
     deleteRule: vi.fn(async () => undefined),
     deleteRules: vi.fn(async () => undefined),
     toggleRule: vi.fn(async (id) => createRule({ id, enabled: false })),
@@ -773,10 +813,58 @@ function getSiteMessage(container: HTMLElement): string {
 }
 
 describe("options rule save recovery", () => {
+  it("edits a chip in place and restores its original text on Escape", async () => {
+    const container = document.createElement("div");
+    await renderOptionsApp(container, createDeps());
+    getButton(container, "[data-rule-action=edit]").click();
+    const form = getForm(container);
+    const entry = getInput(form, "[name=pattern]");
+    const edit = () => getButton(form, "[data-pattern-chip] .pattern-edit");
+    edit().click();
+    expect(entry.value).toBe("Slow Burn");
+    entry.value = "Changed";
+    entry.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(edit().textContent).toBe("Slow Burn");
+    expect(getEditor(container).ariaHidden).toBe("false");
+    edit().click();
+    entry.value = "Slow Burn Remix";
+    entry.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(edit().textContent).toBe("Slow Burn Remix");
+    expect(form.querySelectorAll("[data-pattern-chip]")).toHaveLength(1);
+  });
+
+  it("refreshes the list while keeping the dirty editor and its original version", async () => {
+    const container = document.createElement("div");
+    let rule = createRule();
+    let notify = () => {};
+    const save = vi.fn().mockRejectedValue(new Error("Rule changed: rule-1"));
+    await renderOptionsApp(container, createDeps({
+      listRules: async () => [rule],
+      addRulesListener: (callback) => { notify = callback; },
+      saveRuleEdit: save,
+    }));
+    getButton(container, "[data-rule-action=edit]").click();
+    const form = getForm(container);
+    const entry = getInput(form, "[name=pattern]");
+    entry.value = "My draft";
+    entry.dispatchEvent(new Event("input", { bubbles: true }));
+    rule = createRule({ patterns: ["Slow Burn", "External addition"], updatedAt: 2 });
+    notify();
+    await flushAsyncHandlers();
+    expect(container.querySelector(".rule-pattern-count")?.textContent).toBe("+1");
+    expect(getForm(container)).toBe(form);
+    expect(entry.value).toBe("My draft");
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await flushAsyncHandlers();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "rule-1", baseUpdatedAt: 1 }));
+    expect(getForm(container).textContent).toContain("External addition");
+    expect(container.querySelector("[data-options-error]")?.textContent).toContain("refreshed");
+  });
+
   it.each(["create", "edit"])("keeps every %s draft field on failure and retry", async (mode) => {
     const container = document.createElement("div");
-    const save = vi.fn().mockRejectedValueOnce(new Error("Disk unavailable")).mockResolvedValue(createRule({ pattern: "Draft" }));
-    const deps = createDeps(mode === "create" ? { addRule: save } : { updateRule: save });
+    const save = vi.fn().mockRejectedValueOnce(new Error("Disk unavailable")).mockResolvedValue({ rule: createRule({ patterns: ["Draft"] }), deletedRuleIds: [] });
+    const deps = createDeps({ saveRuleEdit: save });
     await renderOptionsApp(container, deps);
     getButton(container, mode === "create" ? "[data-options-add]" : "[data-rule-action=edit]").click();
     const form = getForm(container);
@@ -798,7 +886,7 @@ describe("options rule save recovery", () => {
     if (mode === "edit") getButton(container, "[data-rule-action=edit]").click();
     else getButton(container, "[data-options-add]").click();
     const restored = getForm(container);
-    expect(getInput(restored, "[name=pattern]").value).toBe("Draft");
+    expect([...restored.querySelectorAll("[data-pattern-chip] span")].map((node) => node.textContent)).toContain("Draft");
     expect(getSelect(restored, "[name=action]").value).toBe("hideWork");
     expect(getSelect(restored, "[name=matchMode]").value).toBe("wildcard");
     expect(getSelect(restored, "[name=category]").value).toBe("character");
@@ -810,38 +898,95 @@ describe("options rule save recovery", () => {
     expect(getEditor(container).ariaHidden).toBe("true");
   });
 
-  it("keeps create and per-rule edit drafts independent across switches", async () => {
+  it("drops the draft when another row opens, but keeps it when the editor closes on an outside click", async () => {
     const container = document.createElement("div");
     await renderOptionsApp(container, createDeps());
-    getButton(container, "[data-options-add]").click();
-    getInput(container, "[name=pattern]").value = "New draft";
-    getForm(container).dispatchEvent(new Event("input"));
     getButton(container, "[data-rule-action=edit][data-rule-id=rule-1]").click();
-    expect(getInput(container, "[name=pattern]").value).toBe("Slow Burn");
     getInput(container, "[name=pattern]").value = "Edit draft";
     getForm(container).dispatchEvent(new Event("input"));
-    getButton(container, "[data-options-add]").click();
-    expect(getInput(container, "[name=pattern]").value).toBe("New draft");
+
+    getInput(container, "[data-options-search]").click();
+    expect(getEditor(container).ariaHidden).toBe("true");
     getButton(container, "[data-rule-action=edit][data-rule-id=rule-1]").click();
     expect(getInput(container, "[name=pattern]").value).toBe("Edit draft");
+
+    getButton(container, "[data-rule-action=edit][data-rule-id=rule-2]").click();
+    getButton(container, "[data-rule-action=edit][data-rule-id=rule-1]").click();
+    expect(getInput(container, "[name=pattern]").value).toBe("");
+
+    getInput(container, "[name=pattern]").value = "Other draft";
+    getForm(container).dispatchEvent(new Event("input"));
+    getButton(container, "[data-options-add]").click();
+    getButton(container, "[data-rule-action=edit][data-rule-id=rule-1]").click();
+    expect(getInput(container, "[name=pattern]").value).toBe("");
+  });
+
+  it("treats an emptied chip edit as cancelling it, without blocking other chips or saving", async () => {
+    const container = document.createElement("div");
+    const deps = createDeps({ listRules: vi.fn(async () => [createRule({ patterns: ["Slow Burn", "Angst"] })]) });
+    await renderOptionsApp(container, deps);
+    getButton(container, "[data-rule-action=edit]").click();
+    const form = getForm(container);
+    const entry = getInput(form, "[name=pattern]");
+    const chips = () => [...form.querySelectorAll<HTMLElement>("[data-pattern-chip]")];
+    const hint = () => form.querySelector<HTMLElement>(".pattern-field [role=status]");
+    expect(hint()?.hidden).toBe(true);
+
+    getButton(chips()[0], ".pattern-edit").click();
+    expect(hint()?.hidden).toBe(false);
+    expect(hint()?.textContent).toBe("Press Esc to cancel editing. Use the button below to keep your changes.");
+    expect(getButton(form, ".pattern-add").textContent).toBe("Edit");
+    entry.value = "";
+    getButton(chips()[1], ".pattern-edit").click();
+    expect(entry.value).toBe("Angst");
+    expect(chips().map((chip) => chip.textContent?.replace("×", ""))).toEqual(["Slow Burn", "Angst"]);
+    expect(hint()?.textContent).toBe("Press Esc to cancel editing. Use the button below to keep your changes.");
+
+    entry.value = "";
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await flushAsyncHandlers();
+    expect(getButton(form, ".pattern-add").textContent).toBe("Add");
+    expect(deps.saveRuleEdit).toHaveBeenCalledWith(expect.objectContaining({
+      fields: expect.objectContaining({ patterns: ["Slow Burn", "Angst"] }),
+    }));
+  });
+
+  it.each(["pattern", "excludePattern"])("reminds how to cancel or keep text being added to %s", async (name) => {
+    const container = document.createElement("div");
+    const deps = createDeps();
+    await renderOptionsApp(container, deps);
+    getButton(container, "[data-options-add]").click();
+    const form = getForm(container);
+    const entry = getInput(form, `[name=${name}]`);
+    const hint = () => entry.closest(".pattern-field")?.querySelector<HTMLElement>("[role=status]");
+    expect(hint()?.hidden).toBe(true);
+
+    entry.value = "Fluff";
+    entry.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(hint()?.textContent).toBe("Press Esc to cancel adding. Use the button below to keep your changes.");
+
+    entry.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(entry.value).toBe("");
+    expect(hint()?.hidden).toBe(true);
+    expect(getEditor(container).ariaHidden).toBe("false");
   });
 
   it("explains duplicate rules without clearing the form", async () => {
     const container = document.createElement("div");
-    await renderOptionsApp(container, createDeps({ addRule: vi.fn().mockRejectedValue(new Error("Duplicate rule: Slow Burn")) }));
+    await renderOptionsApp(container, createDeps({ saveRuleEdit: vi.fn().mockRejectedValue(new Error("Duplicate rule: Slow Burn")) }));
     getButton(container, "[data-options-add]").click();
     getInput(container, "[name=pattern]").value = "Slow Burn";
     getForm(container).dispatchEvent(new Event("submit", { cancelable: true }));
     await flushAsyncHandlers();
     expect(container.querySelector("[role=alert]")?.textContent).toContain("already exists");
-    expect(getInput(container, "[name=pattern]").value).toBe("Slow Burn");
+    expect(getForm(container).querySelector("[data-pattern-chip] span")?.textContent).toBe("Slow Burn");
   });
 });
 
 function createRule(overrides: Partial<Rule> = {}): Rule {
   return {
     id: "rule-1",
-    pattern: "Slow Burn",
+    patterns: ["Slow Burn"],
     action: "highlight",
     matchMode: "exact",
     category: "freeform",

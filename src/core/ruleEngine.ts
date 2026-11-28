@@ -1,15 +1,11 @@
 import type { MatchResult, ParsedWork, Rule, TagMatch, WorkMatchSummary } from "./types";
-import { normalizeTagText } from "./normalize";
-import { compileWildcardPattern, type WildcardMatcher } from "./wildcard";
-
-interface PreparedRule {
-  rule: Rule;
-  normalizedPattern: string;
-  wildcardRegex: WildcardMatcher | null;
-}
+import { compileRuleMatcher, describeTag } from "./patternMatch";
 
 export function matchRules(works: readonly ParsedWork[], rules: readonly Rule[]): MatchResult {
-  const enabledRules = prepareRules(rules);
+  const enabledRules = rules.filter((rule) => rule.enabled).map((rule) => ({
+    rule,
+    matcher: compileRuleMatcher(rule),
+  }));
   const tagMatches: TagMatch[] = [];
   const workSummaries: WorkMatchSummary[] = [];
 
@@ -19,18 +15,15 @@ export function matchRules(works: readonly ParsedWork[], rules: readonly Rule[])
     let hasHideWork = false;
 
     for (const tag of work.tags) {
-      for (const preparedRule of enabledRules) {
-        const { rule } = preparedRule;
+      const forms = describeTag(tag.normalizedText, tag.category, tag.text);
+      for (const { rule, matcher } of enabledRules) {
         if (rule.category !== "all" && rule.category !== tag.category) continue;
+        if (!matcher.test(forms)) continue;
 
-        const matched = testMatch(preparedRule, tag.normalizedText);
-
-        if (matched) {
-          tagMatches.push({ tagId: tag.id, ruleId: rule.id, action: rule.action });
-          matchedRuleIds.add(rule.id);
-          if (rule.action === "warn") hasWarn = true;
-          if (rule.action === "hideWork") hasHideWork = true;
-        }
+        tagMatches.push({ tagId: tag.id, ruleId: rule.id, action: rule.action });
+        matchedRuleIds.add(rule.id);
+        if (rule.action === "warn") hasWarn = true;
+        if (rule.action === "hideWork") hasHideWork = true;
       }
     }
 
@@ -45,29 +38,4 @@ export function matchRules(works: readonly ParsedWork[], rules: readonly Rule[])
   }
 
   return { tagMatches, workSummaries };
-}
-
-function prepareRules(rules: readonly Rule[]): PreparedRule[] {
-  return rules
-    .filter((rule) => rule.enabled)
-    .map((rule) => {
-      const normalizedPattern = normalizeTagText(rule.pattern);
-      return {
-        rule,
-        normalizedPattern,
-        wildcardRegex:
-          rule.matchMode === "wildcard" ? compileWildcardPattern(normalizedPattern) : null,
-      };
-    });
-}
-
-function testMatch(preparedRule: PreparedRule, value: string): boolean {
-  switch (preparedRule.rule.matchMode) {
-    case "exact":
-      return value === preparedRule.normalizedPattern;
-    case "contains":
-      return value.includes(preparedRule.normalizedPattern);
-    case "wildcard":
-      return preparedRule.wildcardRegex?.test(value) ?? false;
-  }
 }

@@ -1,5 +1,6 @@
 import type { RuntimeMessage } from "../shared/message";
 import type { StorageMutationResponse } from "../storage/mutationClient";
+import { migrateRules } from "../storage/ruleStorage";
 import { createStorageMutationQueue, isStorageMutation } from "./storageMutations";
 import { syncCustomHostScripts, toExtensionRelativePath, type CustomHostContentScript } from "./customHostScripts";
 import { AO3_ORIGIN_PATTERN, LOG_PREFIX } from "../shared/constants";
@@ -71,7 +72,7 @@ export function initBackgroundApp(deps: BackgroundAppDeps = createRealDeps()): v
       void enqueueMutation(message).then((response) => {
         // The write is done once storage resolves; refreshing tabs is best-effort and must not hold up the sender.
         sendResponse?.(response);
-        if (!response.ok) return;
+        if (!response.ok || response.unchanged) return;
         const type = message.operation === "saveSettings" || message.operation === "resetSettings"
           ? "SETTINGS_UPDATED" : "RULES_UPDATED";
         void broadcastToAo3Tabs(deps, { type }).catch(deps.logError);
@@ -102,6 +103,10 @@ export function initBackgroundApp(deps: BackgroundAppDeps = createRealDeps()): v
 
     if (details.reason === "update") {
       deps.logInfo("[AO3 Tag Highlighter] Extension updated.");
+      // Queued so it cannot interleave with writes from the options page or quick-add.
+      void enqueueMutation(async () => { await migrateRules(); }).then((response) => {
+        if (!response.ok) deps.logError(new Error(`Rule migration failed: ${response.error}`));
+      });
     }
   });
 }

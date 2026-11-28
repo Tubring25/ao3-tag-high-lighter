@@ -1,0 +1,50 @@
+name: Bug report / 问题反馈
+description: Something doesn't work as expected. / 功能没有按预期工作。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please leave out your AO3 username, bookmarks, or anything else you would rather keep private.
+        Issue 是公开的，请不要填写 AO3 用户名、书签等不想公开的信息。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / 发生了什么？
+      description: What did you expect, and what happened instead? Screenshots help. / 你预期的结果和实际结果分别是什么？可以附上截图。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Rule and tag / 相关规则和标签
+      description: If a rule matched wrongly, give its match mode, patterns, and the AO3 tag text. / 如果是匹配不对，请写出匹配方式、匹配文本和 AO3 标签原文。
+  - type: input
+    id: version
+    attributes:
+      label: Extension version / 扩展版本
+      description: Shown on your browser's extensions page. / 可在浏览器的扩展管理页面查看。
+      placeholder: "0.1.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser / 浏览器
+      options:
+        - Chrome
+        - Edge
+        - Firefox
+        - Other / 其他
+    validations:
+      required: true
