@@ -411,10 +411,10 @@
     "message": "Run on sites"
   },
   "optionsSitesHint": {
-    "message": "Add an AO3 mirror and grant access to enable tag marking there."
+    "message": "Add a site built on the AO3 template and grant access to enable tag marking there."
   },
   "optionsSitesTrustNote": {
-    "message": "Only add sites you trust. A mirror's pages may differ from AO3, so some tags may not be marked."
+    "message": "Only add sites you trust, and don’t add sites that scrape AO3 data. Pages may differ from AO3, so some tags may not be marked."
   },
   "optionsSiteDefault": {
     "message": "Default"
@@ -612,7 +612,7 @@
     "message": "Match mode"
   },
   "guideExactSummary": {
-    "message": "Matches the whole AO3 tag only."
+    "message": "Matches the whole AO3 tag. Hyphens and spaces are treated alike, capitalization is ignored, and you can omit a trailing fandom in parentheses."
   },
   "guideExactBestFor": {
     "message": "Best first choice for copied AO3 tags."
@@ -624,7 +624,7 @@
     "message": "Use for broad themes that appear in many tag names."
   },
   "guideWildcardSummary": {
-    "message": "Use * when part of the tag may change."
+    "message": "Use * for the part that changes. Without *, the whole tag must match."
   },
   "guideWildcardBestFor": {
     "message": "Use when the beginning or ending may vary."
@@ -662,31 +662,127 @@
   "guideMatchingModesBody": {
     "message": "Choose how closely a rule pattern should match AO3 tag text."
   },
-  "guideNextTitle": {
-    "message": "What to do next"
+  "guideOnThisPage": {
+    "message": "On this page"
   },
-  "guideStepAo3Title": {
-    "message": "On AO3"
+  "guideMultiTitle": {
+    "message": "Multiple patterns"
   },
-  "guideStepAo3Body": {
-    "message": "Hover a tag, click +, then choose Highlight, Warning, or Collapse."
+  "guideMultiBody": {
+    "message": "A rule can have up to $1 patterns. A tag matches the rule if it matches any pattern and contains none of the exclude patterns."
   },
-  "guideStepSafeTitle": {
-    "message": "Start safe"
+  "guideMultiMergeTitle": {
+    "message": "Same meaning, one rule"
   },
-  "guideStepSafeBody": {
-    "message": "Use Exact for copied AO3 tags. Try Contains or Wildcard only when you need broader matches."
+  "guideMultiMergeBody": {
+    "message": "Spelling variants share one rule, so you change the action or pause it once."
   },
-  "guideStepTuneTitle": {
-    "message": "Tune later"
+  "guideMultiExcludeTitle": {
+    "message": "Exclude look-alikes"
   },
-  "guideStepTuneBody": {
-    "message": "Use Manage rules to edit colors, pause rules, or change match modes."
+  "guideMultiExcludeBody": {
+    "message": "A tag containing “$1” is skipped, whatever the match mode."
+  },
+  "guideMultiModeTitle": {
+    "message": "One match mode"
+  },
+  "guideMultiModeBody": {
+    "message": "Every pattern uses this rule’s mode, $1. To mix modes, use separate rules."
   },
   "optionsSiteEditing": {
     "message": "Editing “$1”"
   },
   "optionsSiteReplacePartial": {
     "message": "$1 was added, but $2 could not be removed. Both sites remain enabled; remove the old address manually."
+  },
+  "ruleSaveFailed": {
+    "message": "Could not save the rule. Your input is kept; try saving again."
+  },
+  "ruleDuplicate": {
+    "message": "This rule already exists (same pattern, action, match mode and category). Edit the existing rule or change these fields."
+  },
+  "hoverKeyboardHint": {
+    "message": "Quick add rule: Alt + Arrow Down"
+  },
+  "ruleRetry": {
+    "message": "Try again"
+  },
+  "guideNavAdd": {
+    "message": "Add rules"
+  },
+  "guideNavMatching": {
+    "message": "Matching"
+  },
+  "guideNavPatterns": {
+    "message": "Patterns"
+  },
+  "guideNavManage": {
+    "message": "Manage"
+  },
+  "guideNavSites": {
+    "message": "AO3-style"
+  },
+  "guideAddTitle": {
+    "message": "Add rules on AO3"
+  },
+  "guideAddBody": {
+    "message": "New rules use Exact matching and the tag’s own category. You can change both in Manage rules."
+  },
+  "guideAddDesktopStep1": {
+    "message": "Hover a tag and click the + next to it."
+  },
+  "guideAddDesktopStep2": {
+    "message": "Pick an action. The rule applies right away."
+  },
+  "guideAddDesktopStep3": {
+    "message": "To add the tag to a rule you already have, choose “$1” and search for that rule."
+  },
+  "guideAddToggle": {
+    "message": "Don’t need the +? Turn it off in the extension popup."
+  },
+  "guideManageTitle": {
+    "message": "Manage rules"
+  },
+  "guideManageBody": {
+    "message": "Open it from the extension popup with “$1”."
+  },
+  "guidePauseTitle": {
+    "message": "Pause"
+  },
+  "guidePauseBody": {
+    "message": "The switch in the extension popup pauses every rule. To pause one rule, use the switch in its row."
+  },
+  "guideCategoryTitle": {
+    "message": "Category"
+  },
+  "guideCategoryBody": {
+    "message": "Limit a rule to relationship, character or freeform tags. A Whole word rule for “Vi” set to Relationship marks “Caitlyn/Vi” but not “Firefighter Vi”."
+  },
+  "guideStylesTitle": {
+    "message": "Tag styles"
+  },
+  "guideStylesBody": {
+    "message": "Rename Highlight and Warning or change their colors, or pick a recommended palette. Collapse always looks the same."
+  },
+  "guideSitesTitle": {
+    "message": "Use on AO3-style sites"
+  },
+  "guideSitesStep1": {
+    "message": "In Manage rules, open “$1” and click “$2”."
+  },
+  "guideSitesStep2": {
+    "message": "Enter the site address, click “$1”, and allow access when the browser asks."
+  },
+  "guideSitesStep3": {
+    "message": "Reload pages already open on that site."
+  },
+  "guideFeedbackPrompt": {
+    "message": "Found a problem or have an idea?"
+  },
+  "guideFeedbackLink": {
+    "message": "Send feedback on GitHub"
+  },
+  "optionsFeedback": {
+    "message": "Send feedback"
   }
 }

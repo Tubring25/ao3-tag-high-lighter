@@ -14,6 +14,7 @@ import { LOG_PREFIX, STORAGE_KEY_RULES } from "../shared/constants";
 import { createPatternField, type PatternChip } from "./patternField";
 import { AO3_HOST, getCustomHosts, parseCustomHostInput, toCustomOriginPattern } from "../shared/customHosts";
 import { getExtensionApi } from "../shared/extensionApi";
+import { FEEDBACK_URL } from "../shared/links";
 import { formatRuleSaveError } from "../shared/ruleError";
 import {
   getLocalizedActionLabel,
@@ -245,7 +246,19 @@ export async function renderOptionsApp(
     note.className = "options-sidebar-note";
     note.textContent = t("optionsSavedInBrowser");
 
-    sidebar.append(brand, nav, createLanguageSetting(), note);
+    const feedback = document.createElement("a");
+    feedback.className = "options-feedback-link";
+    feedback.dataset.optionsFeedback = "true";
+    feedback.href = FEEDBACK_URL;
+    feedback.target = "_blank";
+    feedback.rel = "noopener noreferrer";
+    feedback.textContent = t("optionsFeedback");
+
+    const footer = document.createElement("div");
+    footer.className = "options-sidebar-footer";
+    footer.append(note, feedback);
+
+    sidebar.append(brand, nav, createLanguageSetting(), footer);
     return sidebar;
   }
 

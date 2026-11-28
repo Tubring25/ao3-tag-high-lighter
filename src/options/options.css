@@ -111,11 +111,28 @@ button {
   font: 600 12px/1 var(--ao3th-font-mono);
 }
 
+.options-sidebar-footer {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
 .options-sidebar-note {
   margin: 0;
   color: #6b7076;
   font-size: 12px;
   line-height: 1.45;
+}
+
+.options-feedback-link {
+  color: #990000;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.options-feedback-link:hover,
+.options-feedback-link:focus-visible {
+  color: #7f0000;
 }
 
 .options-language-control {

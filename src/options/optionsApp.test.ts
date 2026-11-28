@@ -1,4 +1,5 @@
 import type { MatchMode, Rule, RuleAction, Settings, TagCategory } from "../core/types";
+import { FEEDBACK_URL } from "../shared/links";
 import { DEFAULT_SETTINGS } from "../storage/settingsStorage";
 import { renderOptionsApp, type OptionsAppDeps } from "./optionsApp";
 
@@ -14,6 +15,9 @@ describe("renderOptionsApp", () => {
     expect(container.querySelector<HTMLAnchorElement>(".options-guide-link")?.getAttribute("href")).toBe(
       "guide.html"
     );
+    const feedback = container.querySelector<HTMLAnchorElement>("[data-options-feedback]");
+    expect(feedback?.href).toBe(FEEDBACK_URL);
+    expect(feedback?.target).toBe("_blank");
     expect(container.querySelectorAll("[data-rule-row]")).toHaveLength(2);
     expect(getContentGrid(container).className).not.toContain("has-editor");
   });
