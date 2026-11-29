@@ -798,7 +798,10 @@
     "message": "遇到问题或有想法？"
   },
   "guideFeedbackLink": {
-    "message": "在 GitHub 反馈"
+    "message": "反馈表单（无需注册）"
+  },
+  "guideFeedbackGithub": {
+    "message": "GitHub Issues"
   },
   "optionsFeedback": {
     "message": "反馈问题"

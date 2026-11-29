@@ -2,7 +2,7 @@ import { normalizeTagText } from "../core/normalize";
 import { compileRuleMatcher, describeTag } from "../core/patternMatch";
 import { MAX_RULE_PATTERNS } from "../core/rulePatterns";
 import type { MatchMode } from "../core/types";
-import { FEEDBACK_URL } from "../shared/links";
+import { FEEDBACK_EMAIL, FEEDBACK_URL, GITHUB_ISSUES_URL } from "../shared/links";
 import { renderGuideApp } from "./guideApp";
 
 describe("renderGuideApp", () => {
@@ -236,15 +236,17 @@ describe("renderGuideApp", () => {
     expect(container.textContent).not.toMatch(/mirror/i);
   });
 
-  it("links to the feedback form in a new tab", async () => {
+  it("lists the feedback form, GitHub and email; web links open in a new tab", async () => {
     const container = document.createElement("div");
 
     await renderGuideApp(container);
-    const link = container.querySelector<HTMLAnchorElement>(".guide-feedback a");
+    const links = [...container.querySelectorAll<HTMLAnchorElement>(".guide-feedback a")];
 
-    expect(link?.href).toBe(FEEDBACK_URL);
-    expect(link?.target).toBe("_blank");
-    expect(link?.rel).toBe("noopener noreferrer");
+    expect(links.map((link) => link.href)).toEqual([FEEDBACK_URL, GITHUB_ISSUES_URL, `mailto:${FEEDBACK_EMAIL}`]);
+    for (const link of links.slice(0, 2)) {
+      expect(link.target).toBe("_blank");
+      expect(link.rel).toBe("noopener noreferrer");
+    }
   });
 
   it("keeps every example in line with the real matcher", async () => {
