@@ -140,6 +140,18 @@
   "languageChineseSimplified": {
     "message": "简体中文"
   },
+  "themeLabel": {
+    "message": "Theme"
+  },
+  "themeAuto": {
+    "message": "Auto"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
   "categoryAny": {
     "message": "Any category"
   },
@@ -397,6 +409,12 @@
   },
   "optionsRecommendedPalettes": {
     "message": "Recommended palettes"
+  },
+  "optionsStyleDark": {
+    "message": "Dark skins"
+  },
+  "optionsStyleDarkReset": {
+    "message": "Reset to auto"
   },
   "optionsCollapseAlwaysFixed": {
     "message": "Always uses the collapse style."

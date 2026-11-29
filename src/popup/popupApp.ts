@@ -1,5 +1,6 @@
 import type { Settings } from "../core/types";
 import { DEFAULT_ACTION_STYLES } from "../core/actionStyles";
+import { applyActionColors } from "../shared/actionColors";
 import { AO3_ORIGIN_PATTERN, LOG_PREFIX } from "../shared/constants";
 import { isAo3Host } from "../shared/customHosts";
 import { getExtensionApi } from "../shared/extensionApi";
@@ -351,6 +352,7 @@ function renderStats(container: HTMLElement, stats: HitStats, settings: Settings
     const row = document.createElement("div");
     row.className = "popup-stat-row";
     row.dataset.stat = key;
+    if (key === "highlight" || key === "warn") applyActionColors(row, settings.actionStyles[key]);
     const labelElement = document.createElement("span");
     labelElement.className = "popup-stat-label";
     labelElement.textContent = label;
@@ -489,6 +491,7 @@ function createFallbackSettings(): Settings {
     hideWorkMode: "collapse",
     enableOnWorkDetailPage: true,
     languagePreference: "auto",
+    themePreference: "auto",
     actionStyles: DEFAULT_ACTION_STYLES,
   };
 }

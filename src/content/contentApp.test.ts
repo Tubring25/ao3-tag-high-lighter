@@ -58,11 +58,13 @@ describe("startContentApp", () => {
 
   it("marks dark AO3 site skins on enabled initialization", async () => {
     document.body.style.backgroundColor = "#333333";
-    const { deps } = createDeps();
+    const recordPageSurface = vi.fn(async () => {});
+    const { deps } = createDeps({ recordPageSurface });
 
     try {
       await startContentApp(deps);
       expect(document.documentElement.dataset.ao3thSurface).toBe("dark");
+      expect(recordPageSurface).toHaveBeenCalledWith("dark");
     } finally {
       document.body.removeAttribute("style");
       delete document.documentElement.dataset.ao3thSurface;
@@ -608,6 +610,7 @@ function createSettings(overrides: Partial<Settings> = {}): Settings {
     hideWorkMode: "collapse",
     enableOnWorkDetailPage: true,
     languagePreference: "auto",
+    themePreference: "auto",
     actionStyles: DEFAULT_ACTION_STYLES,
     ...overrides,
   };

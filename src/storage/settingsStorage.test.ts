@@ -147,6 +147,9 @@ describe("settingsStorage", () => {
       validateSettingsInput({ languagePreference: "fr" as Settings["languagePreference"] })
     ).toThrow("Invalid languagePreference: fr");
     expect(() =>
+      validateSettingsInput({ themePreference: "sepia" as Settings["themePreference"] })
+    ).toThrow("Invalid themePreference: sepia");
+    expect(() =>
       validateSettingsInput({
         actionStyles: {
           ...DEFAULT_SETTINGS.actionStyles,
@@ -157,6 +160,35 @@ describe("settingsStorage", () => {
         },
       })
     ).toThrow("Invalid actionStyles.warn.backgroundColor: expected #RRGGBB color");
+    expect(() =>
+      validateSettingsInput({
+        actionStyles: {
+          ...DEFAULT_SETTINGS.actionStyles,
+          highlight: {
+            ...DEFAULT_SETTINGS.actionStyles.highlight,
+            dark: { backgroundColor: "#202020" } as unknown as { backgroundColor: string; textColor: string },
+          },
+        },
+      })
+    ).toThrow("Invalid actionStyles.highlight.dark.textColor: expected hex color");
+    expect(() =>
+      validateSettingsInput({
+        actionStyles: {
+          ...DEFAULT_SETTINGS.actionStyles,
+          warn: { ...DEFAULT_SETTINGS.actionStyles.warn, dark: { backgroundColor: "#202020", textColor: "pink" } },
+        },
+      })
+    ).toThrow("Invalid actionStyles.warn.dark.textColor: expected #RRGGBB color");
+  });
+
+  it("keeps a valid dark override", async () => {
+    const dark = { backgroundColor: "#202020", textColor: "#ff8888" };
+    const updated = await saveSettings({
+      actionStyles: { ...DEFAULT_SETTINGS.actionStyles, warn: { ...DEFAULT_SETTINGS.actionStyles.warn, dark } },
+    });
+
+    expect(updated.actionStyles.warn.dark).toEqual(dark);
+    expect(updated.actionStyles.highlight.dark).toBeUndefined();
   });
 
   it("keeps writes successful when update notification has no listener", async () => {

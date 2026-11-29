@@ -872,6 +872,7 @@ function createSettings(overrides: Partial<Settings> = {}): Settings {
     hideWorkMode: "collapse",
     enableOnWorkDetailPage: true,
     languagePreference: "auto",
+    themePreference: "auto",
     actionStyles: DEFAULT_ACTION_STYLES,
     ...overrides,
   };

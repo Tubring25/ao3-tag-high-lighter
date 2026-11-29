@@ -1,3 +1,7 @@
+import { relativeLuminance } from "../core/color";
+
+export { relativeLuminance };
+
 export type PageSurface = "light" | "dark";
 
 interface Rgba {
@@ -66,14 +70,6 @@ export function parseCssColor(value: string | null | undefined): Rgba | null {
   if ([r, g, b, a].some((channel) => Number.isNaN(channel))) return null;
 
   return { r, g, b, a };
-}
-
-export function relativeLuminance({ r, g, b }: Pick<Rgba, "r" | "g" | "b">): number {
-  const [lr, lg, lb] = [r, g, b].map((channel) => {
-    const srgb = channel / 255;
-    return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
 }
 
 function parseHexColor(hex: string): Rgba | null {

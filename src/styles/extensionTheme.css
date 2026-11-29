@@ -1,0 +1,131 @@
+/*
+ * Color tokens for the extension's own pages (popup, options, guide).
+ * src/shared/theme.ts sets data-ao3th-theme on <html> from the theme setting,
+ * the last AO3 site skin and the system scheme (D020). AO3 pages use
+ * content.css instead, which follows the AO3 site skin directly.
+ * Light values match the original literals so light mode is unchanged.
+ */
+:root {
+  color-scheme: light;
+
+  --ao3th-page-bg: #f6f7f8;
+  --ao3th-surface: #ffffff;
+  --ao3th-surface-raised: #f8fafb;
+  --ao3th-surface-raised-2: #f9fafb;
+  --ao3th-surface-muted: #f3f4f6;
+  --ao3th-surface-hover: #eef1f4;
+  --ao3th-surface-active: #e5e9ed;
+  --ao3th-surface-active-2: #e3e6e9;
+  --ao3th-control-track: #e5e7eb;
+  --ao3th-control-track-strong: #d1d5db;
+
+  --ao3th-text: #111111;
+  --ao3th-text-secondary: #3f4348;
+  --ao3th-text-slate: #374151;
+  --ao3th-text-slate-2: #4b5563;
+  --ao3th-text-muted: #666666;
+  --ao3th-text-muted-2: #6b7076;
+  --ao3th-text-muted-3: #5f6368;
+  --ao3th-text-muted-4: #73777d;
+  --ao3th-text-muted-5: #6b7280;
+
+  --ao3th-border: #d5d8dc;
+  --ao3th-border-warm: #d8d1c8;
+  --ao3th-border-gray: #d1d5db;
+  --ao3th-border-subtle: #e3e6e9;
+  --ao3th-border-subtle-2: #e5e7eb;
+  --ao3th-border-strong: #111111;
+  --ao3th-control-border: #b7bec6;
+  --ao3th-control-border-2: #c8ced4;
+  --ao3th-control-border-3: #9aa2ad;
+  --ao3th-control-border-4: #8d969e;
+  --ao3th-surface-chip-hover: #dce1e6;
+  --ao3th-text-muted-6: #454a50;
+  --ao3th-accent-text-deep: #5e2926;
+
+  --ao3th-accent: #990000;
+  --ao3th-accent-hover: #7f0000;
+  --ao3th-accent-text: #990000;
+  --ao3th-accent-text-hover: #7f0000;
+  --ao3th-accent-border: #990000;
+  --ao3th-on-accent: #ffffff;
+  --ao3th-accent-tint: #f5e9e7;
+  --ao3th-accent-tint-2: #f4e6e3;
+  --ao3th-accent-tint-strong: #ead8d4;
+  --ao3th-highlight-tint: #fff3db;
+  --ao3th-highlight-tint-2: #fff4d8;
+  --ao3th-highlight-tint-text: #5f3b00;
+  --ao3th-icon-muted: #6b7280;
+  --ao3th-info: #507394;
+  --ao3th-info-border: #8ca2c4;
+
+  --ao3th-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23111111' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+:root[data-ao3th-theme="dark"] {
+  color-scheme: dark;
+
+  --ao3th-page-bg: #16181b;
+  --ao3th-surface: #1f2226;
+  --ao3th-surface-raised: #24282d;
+  --ao3th-surface-raised-2: #24282d;
+  --ao3th-surface-muted: #2a2e33;
+  --ao3th-surface-hover: #2c3137;
+  --ao3th-surface-active: #353a41;
+  --ao3th-surface-active-2: #353a41;
+  --ao3th-control-track: #3a3f46;
+  --ao3th-control-track-strong: #4b5563;
+
+  --ao3th-text: #eceef1;
+  --ao3th-text-secondary: #c9cdd3;
+  --ao3th-text-slate: #d1d5db;
+  --ao3th-text-slate-2: #c9cdd3;
+  --ao3th-text-muted: #a0a6ae;
+  --ao3th-text-muted-2: #a0a6ae;
+  --ao3th-text-muted-3: #a0a6ae;
+  --ao3th-text-muted-4: #8d939b;
+  --ao3th-text-muted-5: #a0a6ae;
+
+  --ao3th-border: #3a3f46;
+  --ao3th-border-warm: #3a3f46;
+  --ao3th-border-gray: #4b5563;
+  --ao3th-border-subtle: #30353b;
+  --ao3th-border-subtle-2: #30353b;
+  --ao3th-border-strong: #8b929b;
+  --ao3th-control-border: #5b626b;
+  --ao3th-control-border-2: #5b626b;
+  --ao3th-control-border-3: #6b7280;
+  --ao3th-control-border-4: #6b7280;
+  --ao3th-surface-chip-hover: #3a4047;
+  --ao3th-text-muted-6: #a0a6ae;
+  --ao3th-accent-text-deep: #f0b4ae;
+
+  --ao3th-accent: #990000;
+  --ao3th-accent-hover: #b32424;
+  --ao3th-accent-text: #f28b82;
+  --ao3th-accent-text-hover: #f6a8a1;
+  --ao3th-accent-border: #e57373;
+  --ao3th-on-accent: #ffffff;
+  --ao3th-accent-tint: #3d2421;
+  --ao3th-accent-tint-2: #3d2421;
+  --ao3th-accent-tint-strong: #4d2c28;
+  --ao3th-highlight-tint: #4c3a13;
+  --ao3th-highlight-tint-2: #4c3a13;
+  --ao3th-highlight-tint-text: #f4dba9;
+  --ao3th-icon-muted: #9ca3af;
+  --ao3th-info: #7ea3c7;
+  --ao3th-info-border: #7ea3c7;
+
+  --ao3th-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eceef1' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* User action colors on extension pages (src/shared/actionColors.ts). */
+.ao3th-action-colors {
+  background: var(--ao3th-action-bg);
+  color: var(--ao3th-action-text);
+}
+
+:root[data-ao3th-theme="dark"] .ao3th-action-colors {
+  background: var(--ao3th-action-bg-dark);
+  color: var(--ao3th-action-text-dark);
+}

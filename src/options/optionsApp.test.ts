@@ -1,6 +1,7 @@
 import type { MatchMode, Rule, RuleAction, Settings, TagCategory } from "../core/types";
 import { FEEDBACK_URL } from "../shared/links";
 import { DEFAULT_SETTINGS } from "../storage/settingsStorage";
+import { deriveDarkColors } from "../core/color";
 import { renderOptionsApp, type OptionsAppDeps } from "./optionsApp";
 
 describe("renderOptionsApp", () => {
@@ -37,6 +38,20 @@ describe("renderOptionsApp", () => {
     expect(container.querySelector("h1")?.textContent).toBe("规则");
     expect(container.textContent).not.toContain("用于扩展页面和 AO3 页面提示。");
     expect(getSelect(container, "[data-options-language]").value).toBe("zh_CN");
+  });
+
+  it("saves the theme preference from the sidebar", async () => {
+    const container = document.createElement("div");
+    const saveSettings = vi.fn(async (patch: Partial<Settings>) => ({ ...DEFAULT_SETTINGS, ...patch }));
+
+    await renderOptionsApp(container, createDeps({ saveSettings }));
+    const theme = getSelect(container, "[data-options-theme]");
+    expect(theme.value).toBe("auto");
+    theme.value = "dark";
+    theme.dispatchEvent(new Event("change"));
+    await flushAsyncHandlers();
+
+    expect(saveSettings).toHaveBeenCalledWith({ themePreference: "dark" });
   });
 
   it("renders an empty state when there are no rules", async () => {
@@ -226,6 +241,70 @@ describe("renderOptionsApp", () => {
     expect(getInput(container, '[name="highlightTextColor"]').value).toBe("#14532d");
     expect(getStylePreview(container, "highlight").style.backgroundColor).toBe("rgb(231, 244, 236)");
     expect(getStylePreview(container, "highlight").style.color).toBe("rgb(20, 83, 45)");
+  });
+
+  it("keeps the dark style editor collapsed and saves no override by default", async () => {
+    const container = document.createElement("div");
+    const saveSettings = vi.fn(async (patch: Partial<Settings>) => ({ ...DEFAULT_SETTINGS, ...patch }));
+
+    await renderOptionsApp(container, createDeps({ saveSettings }));
+    getButton(container, "[data-options-styles]").click();
+
+    expect(getDarkEditor(container, "warn").open).toBe(false);
+    expect(getButton(container, '[data-style-dark-reset="warn"]').hidden).toBe(true);
+    expect(getInput(container, '[name="warnDarkBackgroundColor"]').value).toBe(
+      deriveDarkColors(DEFAULT_SETTINGS.actionStyles.warn).backgroundColor
+    );
+
+    getStyleForm(container).dispatchEvent(new SubmitEvent("submit"));
+    await flushAsyncHandlers();
+
+    const saved = saveSettings.mock.calls[0][0].actionStyles;
+    expect(saved?.highlight.dark).toBeUndefined();
+    expect(saved?.warn.dark).toBeUndefined();
+  });
+
+  it("saves a dark override after editing and drops it on reset to auto", async () => {
+    const container = document.createElement("div");
+    const saveSettings = vi.fn(async (patch: Partial<Settings>) => ({ ...DEFAULT_SETTINGS, ...patch }));
+
+    await renderOptionsApp(container, createDeps({ saveSettings }));
+    getButton(container, "[data-options-styles]").click();
+
+    const darkBackground = getInput(container, '[name="warnDarkBackgroundColor"]');
+    darkBackground.value = "#202020";
+    darkBackground.dispatchEvent(new Event("input", { bubbles: true }));
+
+    expect(getButton(container, '[data-style-dark-reset="warn"]').hidden).toBe(false);
+    expect(getDarkPreview(container, "warn").style.backgroundColor).toBe("rgb(32, 32, 32)");
+
+    getStyleForm(container).dispatchEvent(new SubmitEvent("submit"));
+    await flushAsyncHandlers();
+    expect(saveSettings.mock.calls[0][0].actionStyles?.warn.dark).toEqual({
+      backgroundColor: "#202020",
+      textColor: deriveDarkColors(DEFAULT_SETTINGS.actionStyles.warn).textColor,
+    });
+
+    getButton(container, "[data-options-styles]").click();
+    getButton(container, '[data-style-dark-reset="warn"]').click();
+    expect(getInput(container, '[name="warnDarkBackgroundColor"]').value).toBe(
+      deriveDarkColors(DEFAULT_SETTINGS.actionStyles.warn).backgroundColor
+    );
+    getStyleForm(container).dispatchEvent(new SubmitEvent("submit"));
+    await flushAsyncHandlers();
+    expect(saveSettings.mock.calls[1][0].actionStyles?.warn.dark).toBeUndefined();
+  });
+
+  it("re-derives automatic dark colors when the light colors change", async () => {
+    const container = document.createElement("div");
+
+    await renderOptionsApp(container, createDeps());
+    getButton(container, "[data-options-styles]").click();
+    getButton(container, '[data-style-preset-action="highlight"][data-background-color="#e7f4ec"]').click();
+
+    const expected = deriveDarkColors({ backgroundColor: "#e7f4ec", textColor: "#14532d" });
+    expect(getInput(container, '[name="highlightDarkBackgroundColor"]').value).toBe(expected.backgroundColor);
+    expect(getInput(container, '[name="highlightDarkTextColor"]').value).toBe(expected.textColor);
   });
 
   it("closes the editor when clicking outside the list and editor", async () => {
@@ -1031,6 +1110,18 @@ function getStyleForm(container: HTMLElement): HTMLFormElement {
   const form = container.querySelector<HTMLFormElement>("[data-style-form]");
   if (!form) throw new Error("Missing style form");
   return form;
+}
+
+function getDarkEditor(container: HTMLElement, action: "highlight" | "warn"): HTMLDetailsElement {
+  const editor = container.querySelector<HTMLDetailsElement>(`[data-style-dark="${action}"]`);
+  if (!editor) throw new Error("Missing dark style editor");
+  return editor;
+}
+
+function getDarkPreview(container: HTMLElement, action: "highlight" | "warn"): HTMLElement {
+  const preview = container.querySelector<HTMLElement>(`[data-style-dark-preview="${action}"]`);
+  if (!preview) throw new Error("Missing dark style preview");
+  return preview;
 }
 
 function getStylePreview(container: HTMLElement, action: "highlight" | "warn"): HTMLElement {

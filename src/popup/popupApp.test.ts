@@ -1,6 +1,7 @@
 import type { HitStats } from "../shared/message";
 import type { Settings } from "../core/types";
 import { DEFAULT_ACTION_STYLES } from "../core/actionStyles";
+import { deriveDarkColors } from "../core/color";
 import { renderPopupApp, type PopupAppDeps } from "./popupApp";
 
 const getGlobalToggle = (container: HTMLElement) => container.querySelector<HTMLInputElement>("[data-popup-toggle]")!;
@@ -69,6 +70,27 @@ describe("renderPopupApp", () => {
     await changeToggle(getGlobalToggle(container), true);
     expect(sendMessageToTab).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[data-stat="highlight"] strong')?.textContent).toBe("5");
+  });
+
+  it("paints the stat rows with the user's light and dark action colors", async () => {
+    const container = document.createElement("div");
+    const actionStyles = {
+      highlight: { ...DEFAULT_ACTION_STYLES.highlight, backgroundColor: "#e7f4ec", textColor: "#14532d" },
+      warn: { ...DEFAULT_ACTION_STYLES.warn, dark: { backgroundColor: "#202040", textColor: "#ddddff" } },
+    };
+    await renderPopupApp(container, createDeps({ getSettings: vi.fn(async () => createSettings({ actionStyles })) }));
+
+    const highlight = container.querySelector<HTMLElement>('[data-stat="highlight"]')!;
+    const warn = container.querySelector<HTMLElement>('[data-stat="warn"]')!;
+    expect(highlight.classList.contains("ao3th-action-colors")).toBe(true);
+    expect(highlight.style.getPropertyValue("--ao3th-action-bg")).toBe("#e7f4ec");
+    expect(highlight.style.getPropertyValue("--ao3th-action-text")).toBe("#14532d");
+    expect(highlight.style.getPropertyValue("--ao3th-action-bg-dark")).toBe(
+      deriveDarkColors(actionStyles.highlight).backgroundColor
+    );
+    expect(warn.style.getPropertyValue("--ao3th-action-bg-dark")).toBe("#202040");
+    expect(warn.style.getPropertyValue("--ao3th-action-text-dark")).toBe("#ddddff");
+    expect(container.querySelector('[data-stat="hideWork"]')?.classList.contains("ao3th-action-colors")).toBe(false);
   });
 
   it("reverts the global toggle and dependent controls after a save failure", async () => {
@@ -427,7 +449,7 @@ function createNoAccessDeps(overrides: Partial<PopupAppDeps> = {}): PopupAppDeps
 function createSettings(overrides: Partial<Settings> = {}): Settings {
   return {
     extensionEnabled: true, hoverButtonEnabled: true, showToast: true, hideWorkMode: "collapse",
-    enableOnWorkDetailPage: true, languagePreference: "en", actionStyles: DEFAULT_ACTION_STYLES, ...overrides,
+    enableOnWorkDetailPage: true, languagePreference: "en", themePreference: "auto", actionStyles: DEFAULT_ACTION_STYLES, ...overrides,
   };
 }
 

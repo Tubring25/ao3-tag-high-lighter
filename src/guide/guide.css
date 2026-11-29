@@ -17,8 +17,8 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: #f6f7f8;
-  color: #111111;
+  background: var(--ao3th-page-bg);
+  color: var(--ao3th-text);
   font-family: var(--ao3th-font-ui);
 }
 
@@ -54,8 +54,8 @@ button {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  border-bottom: 1px solid #d5d8dc;
-  background: #f6f7f8;
+  border-bottom: 1px solid var(--ao3th-border);
+  background: var(--ao3th-page-bg);
   scrollbar-width: none;
 }
 
@@ -65,7 +65,7 @@ button {
   min-height: 42px;
   padding: 0 12px;
   border-bottom: 2px solid transparent;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -78,14 +78,14 @@ button {
 
 .guide-nav a:hover,
 .guide-nav a:focus-visible {
-  border-bottom-color: #990000;
-  color: #990000;
+  border-bottom-color: var(--ao3th-accent-border);
+  color: var(--ao3th-accent-text);
   outline: 0;
 }
 
 .guide-eyebrow {
   margin: 0 0 8px;
-  color: #990000;
+  color: var(--ao3th-accent-text);
   font: 700 12px/1.3 var(--ao3th-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -94,7 +94,7 @@ button {
 .guide-hero h1 {
   max-width: 740px;
   margin: 0;
-  color: #111111;
+  color: var(--ao3th-text);
   font: 700 clamp(36px, 6vw, 64px)/0.94 var(--ao3th-font-display);
   letter-spacing: -0.035em;
 }
@@ -110,9 +110,9 @@ button {
   justify-content: center;
   min-height: 42px;
   padding: 0 16px;
-  border: 1px solid #990000;
-  background: #990000;
-  color: #ffffff;
+  border: 1px solid var(--ao3th-accent);
+  background: var(--ao3th-accent);
+  color: var(--ao3th-on-accent);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -120,7 +120,7 @@ button {
 
 .guide-primary-link:hover,
 .guide-primary-link:focus-visible {
-  background: #7f0000;
+  background: var(--ao3th-accent-hover);
   outline: 0;
 }
 
@@ -131,8 +131,8 @@ button {
 
 .guide-demo,
 .guide-section {
-  border: 1px solid #d5d8dc;
-  background: #ffffff;
+  border: 1px solid var(--ao3th-border);
+  background: var(--ao3th-surface);
   /* Keeps a jumped-to section clear of the sticky nav. */
   scroll-margin-top: 54px;
 }
@@ -146,7 +146,7 @@ button {
 
 .guide-preview,
 .guide-builder {
-  background: #f8fafb;
+  background: var(--ao3th-surface-raised);
 }
 
 .guide-preview {
@@ -157,7 +157,7 @@ button {
 .guide-builder {
   gap: 12px;
   padding-block: 18px;
-  border-top: 1px solid #d5d8dc;
+  border-top: 1px solid var(--ao3th-border);
 }
 
 .guide-builder-fields {
@@ -167,7 +167,7 @@ button {
 
 .guide-builder h2 {
   margin: 0;
-  color: #111111;
+  color: var(--ao3th-text);
   font: 700 15px/1.2 var(--ao3th-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -175,13 +175,13 @@ button {
 
 .guide-section-header h2 {
   margin: 0;
-  color: #111111;
+  color: var(--ao3th-text);
   font: 700 26px/1.05 var(--ao3th-font-display);
 }
 
 .guide-section-header p {
   margin: 4px 0 0;
-  color: #5f6368;
+  color: var(--ao3th-text-muted-3);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -193,7 +193,7 @@ button {
 
 .guide-field-group h3 {
   margin: 0;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font: 700 12px/1.35 var(--ao3th-font-mono);
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -201,7 +201,7 @@ button {
 
 .guide-field-hint {
   margin: 0;
-  color: #6b7076;
+  color: var(--ao3th-text-muted-2);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -222,8 +222,8 @@ button {
   gap: 10px;
   align-content: start;
   padding: 12px;
-  border: 1px solid #e3e6e9;
-  background: #ffffff;
+  border: 1px solid var(--ao3th-border-subtle);
+  background: var(--ao3th-surface);
 }
 
 .guide-match-mode-control .guide-segmented {
@@ -238,8 +238,8 @@ button {
   gap: 12px;
   min-height: 200px;
   padding: 14px;
-  border: 1px solid #e3e6e9;
-  background: #ffffff;
+  border: 1px solid var(--ao3th-border-subtle);
+  background: var(--ao3th-surface);
 }
 
 .guide-match-mode-control .guide-segmented button {
@@ -266,7 +266,7 @@ button {
 .guide-match-pattern span,
 .guide-multi-row > span,
 .guide-match-sample-row > span {
-  color: #6b7076;
+  color: var(--ao3th-text-muted-2);
   font: 700 10px/1.3 var(--ao3th-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -275,8 +275,8 @@ button {
 .guide-match-pattern code,
 .guide-multi-row code {
   padding: 3px 6px;
-  background: #f6f7f8;
-  color: #111111;
+  background: var(--ao3th-page-bg);
+  color: var(--ao3th-text);
   font: 700 12px/1.4 var(--ao3th-font-mono);
 }
 
@@ -298,19 +298,19 @@ button {
 
 .guide-match-sample-row li {
   padding: 3px 6px;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 11px;
   font-weight: 700;
 }
 
 .guide-match-sample-row li.is-match {
-  background: #fff4d8;
-  color: #5f3b00;
+  background: var(--ao3th-highlight-tint-2);
+  color: var(--ao3th-highlight-tint-text);
 }
 
 .guide-match-sample-row li.is-miss {
-  background: #e3e6e9;
-  color: #6b7076;
+  background: var(--ao3th-surface-active-2);
+  color: var(--ao3th-text-muted-3);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -326,15 +326,15 @@ button {
   align-content: start;
   gap: 8px;
   padding: 12px;
-  border: 1px solid #e3e6e9;
-  background: #f8fafb;
+  border: 1px solid var(--ao3th-border-subtle);
+  background: var(--ao3th-surface-raised);
 }
 
 .guide-match-best {
   margin: 0;
   padding-top: 8px;
-  border-top: 1px solid #e3e6e9;
-  color: #5f6368;
+  border-top: 1px solid var(--ao3th-border-subtle);
+  color: var(--ao3th-text-muted-3);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -347,9 +347,9 @@ button {
 
 .guide-tag,
 .guide-segmented button {
-  border: 1px solid #d5d8dc;
-  background: #ffffff;
-  color: #111111;
+  border: 1px solid var(--ao3th-border);
+  background: var(--ao3th-surface);
+  color: var(--ao3th-text);
 }
 
 .guide-tag {
@@ -365,7 +365,7 @@ button {
 .guide-tag:focus-visible,
 .guide-segmented button:hover,
 .guide-segmented button:focus-visible {
-  background: #eef1f4;
+  background: var(--ao3th-surface-hover);
   outline: 0;
 }
 
@@ -374,18 +374,18 @@ button {
 }
 
 .guide-tag.is-selected.is-highlight {
-  background: #fff4d8;
-  color: #5f3b00;
+  background: var(--ao3th-highlight-tint-2);
+  color: var(--ao3th-highlight-tint-text);
 }
 
 .guide-tag.is-selected.is-warn {
-  background: #f5e9e7;
-  color: #990000;
+  background: var(--ao3th-accent-tint);
+  color: var(--ao3th-accent-text);
 }
 
 .guide-tag.is-selected.is-hideWork {
-  background: #d1d5db;
-  color: #374151;
+  background: var(--ao3th-control-track-strong);
+  color: var(--ao3th-text-slate);
 }
 
 .guide-segmented {
@@ -393,8 +393,8 @@ button {
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
-  border: 1px solid #d5d8dc;
-  background: #f6f7f8;
+  border: 1px solid var(--ao3th-border);
+  background: var(--ao3th-page-bg);
 }
 
 .guide-segmented button {
@@ -402,7 +402,7 @@ button {
   padding: 0 10px;
   border-width: 0 1px 0 0;
   background: transparent;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 12px;
   font-weight: 700;
 }
@@ -412,15 +412,15 @@ button {
 }
 
 .guide-segmented button.is-selected {
-  background: #990000;
-  color: #ffffff;
+  background: var(--ao3th-accent);
+  color: var(--ao3th-on-accent);
 }
 
 .guide-preview-top {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #5f6368;
+  color: var(--ao3th-text-muted-3);
   font-size: 12px;
 }
 
@@ -432,7 +432,7 @@ button {
 }
 
 .guide-preview-top strong {
-  color: #990000;
+  color: var(--ao3th-accent-text);
   font-size: 13px;
 }
 
@@ -440,20 +440,20 @@ button {
   box-sizing: border-box;
   min-height: 0;
   padding: clamp(14px, 2.4vw, 20px);
-  border: 1px solid #d5d8dc;
-  background: #ffffff;
+  border: 1px solid var(--ao3th-border);
+  background: var(--ao3th-surface);
 }
 
 .guide-work-card.is-hideWork {
-  background: #f9fafb;
+  background: var(--ao3th-surface-raised-2);
 }
 
 .guide-work-banner {
   margin-bottom: 12px;
   padding: 10px 12px;
-  border-left: 5px solid #990000;
-  background: #f4e6e3;
-  color: #990000;
+  border-left: 5px solid var(--ao3th-accent-border);
+  background: var(--ao3th-accent-tint-2);
+  color: var(--ao3th-accent-text);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -461,9 +461,9 @@ button {
 /* Mirrors the content script's collapse placeholder (content.css). */
 .guide-work-card.is-collapsed {
   padding: 0;
-  border-color: #6b7280;
+  border-color: var(--ao3th-icon-muted);
   border-left-width: 5px;
-  background: #f3f4f6;
+  background: var(--ao3th-surface-muted);
 }
 
 .guide-collapse-bar {
@@ -477,7 +477,7 @@ button {
   padding: 1rem;
   border: 0;
   background: transparent;
-  color: #374151;
+  color: var(--ao3th-text-slate);
   cursor: pointer;
   text-align: left;
 }
@@ -486,15 +486,15 @@ button {
   min-height: 0;
   margin-bottom: 12px;
   padding: 0.45rem 0.65rem;
-  border-left: 4px solid #6b7280;
-  background: #f3f4f6;
+  border-left: 4px solid var(--ao3th-icon-muted);
+  background: var(--ao3th-surface-muted);
 }
 
 .guide-collapse-bar:hover,
 .guide-collapse-bar:focus-visible,
 .guide-work-card:not(.is-collapsed) .guide-collapse-bar:hover,
 .guide-work-card:not(.is-collapsed) .guide-collapse-bar:focus-visible {
-  background: #e5e7eb;
+  background: var(--ao3th-control-track);
   outline: 0;
 }
 
@@ -520,11 +520,11 @@ button {
 }
 
 .guide-work-card h3 a {
-  color: #990000;
+  color: var(--ao3th-accent-text);
 }
 
 .guide-work-card h3 span {
-  color: #5f6368;
+  color: var(--ao3th-text-muted-3);
   font: 400 14px/1.3 var(--ao3th-font-ui);
 }
 
@@ -537,7 +537,7 @@ button {
   padding: 2px 4px;
   border: 0;
   background: transparent;
-  color: #111111;
+  color: var(--ao3th-text);
   font-size: 13px;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -546,31 +546,31 @@ button {
 
 .guide-work-tag:hover,
 .guide-work-tag:focus-visible {
-  background: #e5e9ed;
+  background: var(--ao3th-surface-active);
   outline: 0;
 }
 
 .guide-work-tag.is-highlight {
-  background: #fff4d8;
-  color: #5f3b00;
+  background: var(--ao3th-highlight-tint-2);
+  color: var(--ao3th-highlight-tint-text);
   font-weight: 700;
 }
 
 .guide-work-tag.is-warn {
-  background: #f4e6e3;
-  color: #990000;
+  background: var(--ao3th-accent-tint-2);
+  color: var(--ao3th-accent-text);
   font-weight: 700;
 }
 
 .guide-work-tag.is-hideWork {
-  background: #d1d5db;
-  color: #374151;
+  background: var(--ao3th-control-track-strong);
+  color: var(--ao3th-text-slate);
   font-weight: 700;
 }
 
 .guide-result-copy {
   margin: 0;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -597,13 +597,13 @@ button {
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);
   gap: 8px;
-  color: #5f6368;
+  color: var(--ao3th-text-muted-3);
   font-size: 12px;
   line-height: 1.45;
 }
 
 .guide-multi-notes strong {
-  color: #202124;
+  color: var(--ao3th-text);
 }
 
 .guide-multi-example {
@@ -612,8 +612,8 @@ button {
   max-width: 620px;
   margin-top: 18px;
   padding: 14px;
-  border: 1px solid #e3e6e9;
-  background: #f8fafb;
+  border: 1px solid var(--ao3th-border-subtle);
+  background: var(--ao3th-surface-raised);
 }
 
 .guide-multi-rule,
@@ -624,7 +624,7 @@ button {
 
 .guide-multi-result {
   padding-top: 12px;
-  border-top: 1px solid #e3e6e9;
+  border-top: 1px solid var(--ao3th-border-subtle);
 }
 
 .guide-multi-row,
@@ -650,9 +650,9 @@ button {
 
 .guide-chips li {
   padding: 3px 7px;
-  border: 1px solid #b7bec6;
-  background: #eef1f4;
-  color: #111111;
+  border: 1px solid var(--ao3th-control-border);
+  background: var(--ao3th-surface-hover);
+  color: var(--ao3th-text);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -671,8 +671,8 @@ button {
   gap: 6px;
   margin: 0;
   padding: 14px;
-  border: 1px solid #e3e6e9;
-  background: #f8fafb;
+  border: 1px solid var(--ao3th-border-subtle);
+  background: var(--ao3th-surface-raised);
 }
 
 .guide-quick-add-tag {
@@ -685,7 +685,7 @@ button {
 
 .guide-quick-add-tag span:first-child {
   padding: 2px 4px;
-  background: #e5e9ed;
+  background: var(--ao3th-surface-active);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -695,15 +695,15 @@ button {
   place-items: center;
   width: 18px;
   height: 18px;
-  background: #990000;
-  color: #ffffff;
+  background: var(--ao3th-accent);
+  color: var(--ao3th-on-accent);
   font: 700 13px/1 var(--ao3th-font-ui);
 }
 
 .guide-quick-add-menu {
   padding: 12px;
-  border: 1px solid #111111;
-  background: #ffffff;
+  border: 1px solid var(--ao3th-border-strong);
+  background: var(--ao3th-surface);
 }
 
 .guide-quick-add-menu p {
@@ -724,8 +724,8 @@ button {
 
 .guide-quick-add-menu li {
   padding: 7px 8px;
-  border: 1px solid #d8d1c8;
-  color: #990000;
+  border: 1px solid var(--ao3th-border-warm);
+  color: var(--ao3th-accent-text);
   font-size: 13px;
   line-height: 1.25;
 }
@@ -733,12 +733,12 @@ button {
 .guide-quick-add-menu li.is-join {
   display: flex;
   justify-content: space-between;
-  color: #111111;
+  color: var(--ao3th-text);
 }
 
 .guide-steps h3 {
   margin: 0 0 10px;
-  color: #111111;
+  color: var(--ao3th-text);
   font-size: 15px;
 }
 
@@ -755,14 +755,14 @@ button {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   counter-increment: guide-step;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
 
 .guide-steps li::before {
   content: counter(guide-step, decimal-leading-zero);
-  color: #990000;
+  color: var(--ao3th-accent-text);
   font: 700 12px/1.6 var(--ao3th-font-mono);
 }
 
@@ -775,8 +775,8 @@ button {
   max-width: 620px;
   margin: 18px 0 0;
   padding-top: 12px;
-  border-top: 1px solid #e3e6e9;
-  color: #5f6368;
+  border-top: 1px solid var(--ao3th-border-subtle);
+  color: var(--ao3th-text-muted-3);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -793,18 +793,18 @@ button {
   align-content: start;
   gap: 6px;
   padding-top: 12px;
-  border-top: 1px solid #d5d8dc;
+  border-top: 1px solid var(--ao3th-border);
 }
 
 .guide-topics dt {
-  color: #111111;
+  color: var(--ao3th-text);
   font-size: 15px;
   font-weight: 700;
 }
 
 .guide-topics dd {
   margin: 0;
-  color: #3f4348;
+  color: var(--ao3th-text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -829,12 +829,12 @@ button {
   flex-wrap: wrap;
   gap: 4px 8px;
   margin-top: 22px;
-  color: #5f6368;
+  color: var(--ao3th-text-muted-3);
   font-size: 13px;
 }
 
 .guide-feedback a {
-  color: #990000;
+  color: var(--ao3th-accent-text);
   font-weight: 700;
 }
 

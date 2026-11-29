@@ -14,6 +14,23 @@
   --ao3th-toast-text: #ffffff;
   --ao3th-toast-shadow: rgba(17, 24, 39, 0.22);
   --ao3th-pick-outline: #990000;
+  /* Action colors: user choices are set inline by renderer.ts. */
+  --ao3th-highlight-bg: var(--ao3th-user-highlight-bg, #fff3db);
+  --ao3th-highlight-text: var(--ao3th-user-highlight-text, #111111);
+  --ao3th-warn-bg: var(--ao3th-user-warn-bg, #f5e9e7);
+  --ao3th-warn-text: var(--ao3th-user-warn-text, #990000);
+  /* Quick-add menu and touch sheet (shadow DOM inherits these). */
+  --ao3th-menu-bg: #ffffff;
+  --ao3th-menu-text: #111111;
+  --ao3th-menu-border: #111111;
+  --ao3th-menu-option-bg: #ffffff;
+  --ao3th-menu-option-text: #990000;
+  --ao3th-menu-option-border: #d8d1c8;
+  --ao3th-menu-option-hover-bg: #f3f4f6;
+  --ao3th-menu-option-hover-border: #b8b0a7;
+  --ao3th-menu-muted-text: #3f4348;
+  --ao3th-menu-highlight-hover-bg: #ffe9b5;
+  --ao3th-menu-warn-hover-bg: #ead8d4;
 }
 
 /* Dark AO3 site skins (e.g. Reversi); set by pageSurface.ts. */
@@ -33,18 +50,33 @@
   --ao3th-toast-text: #ffffff;
   --ao3th-toast-shadow: rgba(0, 0, 0, 0.5);
   --ao3th-pick-outline: #f87171;
+  --ao3th-highlight-bg: var(--ao3th-user-highlight-bg-dark, #4c3a13);
+  --ao3th-highlight-text: var(--ao3th-user-highlight-text-dark, #f4dba9);
+  --ao3th-warn-bg: var(--ao3th-user-warn-bg-dark, #59302a);
+  --ao3th-warn-text: var(--ao3th-user-warn-text-dark, #fed2cb);
+  --ao3th-menu-bg: #1f2329;
+  --ao3th-menu-text: #f3f4f6;
+  --ao3th-menu-border: #6b7280;
+  --ao3th-menu-option-bg: #262a30;
+  --ao3th-menu-option-text: #fca5a5;
+  --ao3th-menu-option-border: #4b5563;
+  --ao3th-menu-option-hover-bg: #323842;
+  --ao3th-menu-option-hover-border: #6b7280;
+  --ao3th-menu-muted-text: #c4c9d0;
+  --ao3th-menu-highlight-hover-bg: color-mix(in srgb, var(--ao3th-highlight-bg) 85%, #ffffff);
+  --ao3th-menu-warn-hover-bg: color-mix(in srgb, var(--ao3th-warn-bg) 85%, #ffffff);
 }
 
 [data-ao3th-action="highlight"] {
-  background: var(--ao3th-highlight-bg, #fff3db) !important;
+  background: var(--ao3th-highlight-bg) !important;
   border-radius: 3px !important;
-  color: var(--ao3th-highlight-text, #111111) !important;
+  color: var(--ao3th-highlight-text) !important;
 }
 
 [data-ao3th-action="warn"] {
-  background: var(--ao3th-warn-bg, #f5e9e7) !important;
+  background: var(--ao3th-warn-bg) !important;
   border-radius: 3px !important;
-  color: var(--ao3th-warn-text, #990000) !important;
+  color: var(--ao3th-warn-text) !important;
 }
 
 [data-ao3th-action="hideWork"] {
@@ -78,9 +110,9 @@ li.work.blurb[data-ao3th-hidden="collapse"]:not([data-ao3th-expanded="true"]) {
   width: 100% !important;
   margin: 0.45rem 0 0.55rem !important;
   padding: 0.45rem 0.65rem !important;
-  border-left: 4px solid var(--ao3th-warn-text, #990000) !important;
-  background: var(--ao3th-warn-bg, #f5e9e7) !important;
-  color: var(--ao3th-warn-text, #990000) !important;
+  border-left: 4px solid var(--ao3th-warn-text) !important;
+  background: var(--ao3th-warn-bg) !important;
+  color: var(--ao3th-warn-text) !important;
   font: 13px/1.35 "Funnel Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Verdana, Geneva, sans-serif !important;
 }
 
@@ -96,9 +128,9 @@ li.work.blurb[data-ao3th-hidden="collapse"]:not([data-ao3th-expanded="true"]) {
 }
 
 .ao3th-detail-warning-bar {
-  border-left: 4px solid var(--ao3th-warn-text, #990000) !important;
-  background: var(--ao3th-warn-bg, #f5e9e7) !important;
-  color: var(--ao3th-warn-text, #990000) !important;
+  border-left: 4px solid var(--ao3th-warn-text) !important;
+  background: var(--ao3th-warn-bg) !important;
+  color: var(--ao3th-warn-text) !important;
 }
 
 .ao3th-detail-collapse-match-bar {
