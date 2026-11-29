@@ -275,7 +275,8 @@ const EN_MESSAGES = {
   guideSitesStep2: "Enter the site address, click “$1”, and allow access when the browser asks.",
   guideSitesStep3: "Reload pages already open on that site.",
   guideFeedbackPrompt: "Found a problem or have an idea?",
-  guideFeedbackLink: "Send feedback on GitHub",
+  guideFeedbackLink: "Feedback form (no account needed)",
+  guideFeedbackGithub: "GitHub Issues",
   optionsFeedback: "Send feedback",
 } as const;
 
@@ -546,7 +547,8 @@ const ZH_CN_MESSAGES: Record<MessageKey, string> = {
   guideSitesStep2: "输入网站地址，点「$1」，浏览器询问时允许访问。",
   guideSitesStep3: "刷新该网站上已打开的页面。",
   guideFeedbackPrompt: "遇到问题或有想法？",
-  guideFeedbackLink: "在 GitHub 反馈",
+  guideFeedbackLink: "反馈表单（无需注册）",
+  guideFeedbackGithub: "GitHub Issues",
   optionsFeedback: "反馈问题",
 };
 

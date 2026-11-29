@@ -36,15 +36,4 @@ body:
       description: Shown on your browser's extensions page. / 可在浏览器的扩展管理页面查看。
       placeholder: "0.1.3"
     validations:
-      required: true
-  - type: dropdown
-    id: browser
-    attributes:
-      label: Browser / 浏览器
-      options:
-        - Chrome
-        - Edge
-        - Firefox
-        - Other / 其他
-    validations:
-      required: true
+      required: false

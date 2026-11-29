@@ -3,7 +3,7 @@ import { MAX_RULE_PATTERNS } from "../core/rulePatterns";
 import type { Settings } from "../core/types";
 import { getSettings as defaultGetSettings } from "../storage/settingsStorage";
 import { applyDocumentLanguage, getLocalizedPresetName, setLanguagePreference, t, type MessageKey } from "../shared/i18n";
-import { FEEDBACK_URL } from "../shared/links";
+import { FEEDBACK_EMAIL, FEEDBACK_URL, GITHUB_ISSUES_URL } from "../shared/links";
 
 type DemoAction = "highlight" | "warn" | "hideWork";
 type DemoCategory = "relationship" | "character" | "freeform";
@@ -606,11 +606,21 @@ export async function renderGuideApp(
   function createFeedback(): HTMLElement {
     const footer = document.createElement("footer");
     footer.className = "guide-feedback";
-    const link = createTextElement("a", t("guideFeedbackLink"));
-    link.href = FEEDBACK_URL;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    footer.append(createTextElement("span", t("guideFeedbackPrompt")), link);
+    const createLink = (text: string, href: string) => {
+      const link = createTextElement("a", text);
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      return link;
+    };
+    footer.append(
+      createTextElement("span", t("guideFeedbackPrompt")),
+      createLink(t("guideFeedbackLink"), FEEDBACK_URL),
+      createLink(t("guideFeedbackGithub"), GITHUB_ISSUES_URL)
+    );
+    const email = createTextElement("a", FEEDBACK_EMAIL);
+    email.href = `mailto:${FEEDBACK_EMAIL}`;
+    footer.append(email);
     return footer;
   }
 

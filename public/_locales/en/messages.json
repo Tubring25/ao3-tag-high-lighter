@@ -798,7 +798,10 @@
     "message": "Found a problem or have an idea?"
   },
   "guideFeedbackLink": {
-    "message": "Send feedback on GitHub"
+    "message": "Feedback form (no account needed)"
+  },
+  "guideFeedbackGithub": {
+    "message": "GitHub Issues"
   },
   "optionsFeedback": {
     "message": "Send feedback"

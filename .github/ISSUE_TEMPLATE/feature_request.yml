@@ -11,10 +11,6 @@ body:
     id: goal
     attributes:
       label: What are you trying to do? / 你想做什么？
-      description: Describe the situation on AO3 where the extension falls short. / 描述在 AO3 上遇到的场景，以及扩展哪里不够用。
+      description: Describe the situation on AO3 where the extension falls short. / 描述在 AO3 上遇到的场景和期待效果。
     validations:
       required: true
-  - type: textarea
-    id: idea
-    attributes:
-      label: How could it work? / 你希望怎么实现？
