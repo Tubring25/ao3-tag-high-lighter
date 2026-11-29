@@ -56,7 +56,7 @@ for (const skin of SKINS) {
 
     test("many reasons clamp to two lines with an ellipsis", async ({ page, serviceWorker }) => {
       // Every freeform tag matches, so each work collapses with a long reason list.
-      await seedRules(serviceWorker, [{ pattern: "*", action: "hideWork", category: "freeform", matchMode: "wildcard" }]);
+      await seedRules(serviceWorker, [{ patterns: ["*"], action: "hideWork", category: "freeform", matchMode: "wildcard" }]);
       await openAo3(page, AO3_PAGES.tagWorks);
 
       const layouts = await measureCollapsedPlaceholders(page);
@@ -69,7 +69,7 @@ for (const skin of SKINS) {
 
     test("a single reason stays on one line", async ({ page, serviceWorker }) => {
       await seedRules(serviceWorker, [
-        { pattern: "Peter Pettigrew", action: "hideWork", category: "character", matchMode: "exact" },
+        { patterns: ["Peter Pettigrew"], action: "hideWork", category: "character", matchMode: "exact" },
       ]);
       await openAo3(page, AO3_PAGES.tagWorks);
 

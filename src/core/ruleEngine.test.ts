@@ -38,7 +38,7 @@ function createWork(overrides?: Partial<ParsedWork>): ParsedWork {
 function createRule(overrides: Partial<Rule>): Rule {
   return {
     id: "rule-1",
-    pattern: "Alpha/Beta",
+    patterns: ["Alpha/Beta"],
     action: "highlight",
     matchMode: "exact",
     category: "all",
@@ -50,8 +50,16 @@ function createRule(overrides: Partial<Rule>): Rule {
 }
 
 describe("matchRules", () => {
+  it("matches any pattern once and applies exclusions only to their own rule", () => {
+    const result = matchRules([createWork()], [
+      createRule({ id: "skipped", patterns: ["slow", "burn"], excludePatterns: ["SLOW"], matchMode: "contains" }),
+      createRule({ id: "kept", patterns: ["missing", "slow", "burn"], excludePatterns: ["*"], matchMode: "contains" }),
+    ]);
+    expect(result.tagMatches).toEqual([{ tagId: "tag-2", ruleId: "kept", action: "highlight" }]);
+  });
+
   it("matches exact rules against normalized tag text", () => {
-    const result = matchRules([createWork()], [createRule({ pattern: "alpha/beta" })]);
+    const result = matchRules([createWork()], [createRule({ patterns: ["alpha/beta"] })]);
 
     expect(result.tagMatches).toEqual([
       { tagId: "tag-1", ruleId: "rule-1", action: "highlight" }
@@ -61,7 +69,7 @@ describe("matchRules", () => {
   it("matches contains rules", () => {
     const result = matchRules(
       [createWork()],
-      [createRule({ id: "rule-contains", pattern: "slow", matchMode: "contains" })]
+      [createRule({ id: "rule-contains", patterns: ["slow"], matchMode: "contains" })]
     );
 
     expect(result.tagMatches).toEqual([
@@ -72,7 +80,7 @@ describe("matchRules", () => {
   it("matches wildcard rules", () => {
     const result = matchRules(
       [createWork()],
-      [createRule({ id: "rule-wildcard", pattern: "alpha*", matchMode: "wildcard" })]
+      [createRule({ id: "rule-wildcard", patterns: ["alpha*"], matchMode: "wildcard" })]
     );
 
     expect(result.tagMatches).toEqual([
@@ -83,7 +91,7 @@ describe("matchRules", () => {
   it("filters by category", () => {
     const result = matchRules(
       [createWork()],
-      [createRule({ pattern: "slow burn", category: "relationship", matchMode: "exact" })]
+      [createRule({ patterns: ["slow burn"], category: "relationship", matchMode: "exact" })]
     );
 
     expect(result.tagMatches).toEqual([]);
@@ -92,7 +100,7 @@ describe("matchRules", () => {
   it("skips disabled rules", () => {
     const result = matchRules(
       [createWork()],
-      [createRule({ enabled: false, pattern: "alpha/beta" })]
+      [createRule({ enabled: false, patterns: ["alpha/beta"] })]
     );
 
     expect(result.tagMatches).toEqual([]);
@@ -102,8 +110,8 @@ describe("matchRules", () => {
     const result = matchRules(
       [createWork()],
       [
-        createRule({ id: "r-highlight", pattern: "alpha/beta", action: "highlight" }),
-        createRule({ id: "r-warn", pattern: "alpha*", matchMode: "wildcard", action: "warn" })
+        createRule({ id: "r-highlight", patterns: ["alpha/beta"], action: "highlight" }),
+        createRule({ id: "r-warn", patterns: ["alpha*"], matchMode: "wildcard", action: "warn" })
       ]
     );
 
@@ -117,8 +125,8 @@ describe("matchRules", () => {
     const result = matchRules(
       [createWork()],
       [
-        createRule({ id: "r-warn", pattern: "alpha/beta", action: "warn" }),
-        createRule({ id: "r-hide", pattern: "slow burn", action: "hideWork" })
+        createRule({ id: "r-warn", patterns: ["alpha/beta"], action: "warn" }),
+        createRule({ id: "r-hide", patterns: ["slow burn"], action: "hideWork" })
       ]
     );
 

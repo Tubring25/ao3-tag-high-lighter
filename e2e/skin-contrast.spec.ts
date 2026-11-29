@@ -13,12 +13,12 @@ import {
 import { AO3_PAGES, expect, openAo3, seedRules, SKINS, test, type RuleSeed } from "./support/extension";
 
 const RULES: RuleSeed[] = [
-  { pattern: "Sirius Black/Remus Lupin", action: "highlight", category: "relationship", matchMode: "exact" },
-  { pattern: "Draco Malfoy", action: "highlight", category: "character", matchMode: "exact" },
-  { pattern: "Severus Snape", action: "warn", category: "character", matchMode: "exact" },
-  { pattern: "Peter Pettigrew", action: "hideWork", category: "character", matchMode: "exact" },
-  { pattern: "Fluff", action: "warn", category: "freeform", matchMode: "exact" },
-  { pattern: "Slight*", action: "hideWork", category: "freeform", matchMode: "wildcard" },
+  { patterns: ["Sirius Black/Remus Lupin"], action: "highlight", category: "relationship", matchMode: "exact" },
+  { patterns: ["Draco Malfoy"], action: "highlight", category: "character", matchMode: "exact" },
+  { patterns: ["Severus Snape"], action: "warn", category: "character", matchMode: "exact" },
+  { patterns: ["Peter Pettigrew"], action: "hideWork", category: "character", matchMode: "exact" },
+  { patterns: ["Fluff"], action: "warn", category: "freeform", matchMode: "exact" },
+  { patterns: ["Slight*"], action: "hideWork", category: "freeform", matchMode: "wildcard" },
 ];
 
 const PAGE_CONTENT = ["#main"];

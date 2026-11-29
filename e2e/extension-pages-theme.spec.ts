@@ -33,8 +33,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const pageFile of PAGES) {
       test(`${pageFile} follows the system and stays readable`, async ({ page, serviceWorker }) => {
         await seedRules(serviceWorker, [
-          { pattern: "Fluff", action: "highlight", category: "freeform", matchMode: "exact" },
-          { pattern: "Angst", action: "warn", category: "freeform", matchMode: "exact" },
+          { patterns: ["Fluff"], action: "highlight", category: "freeform", matchMode: "exact" },
+          { patterns: ["Angst"], action: "warn", category: "freeform", matchMode: "exact" },
         ]);
         await page.goto(extensionUrl(serviceWorker, pageFile));
         await expectTheme(page, colorScheme);
@@ -58,7 +58,7 @@ test.describe("extension pages after a dark AO3 skin (system light)", () => {
   test.use({ colorScheme: "light", skin: "reversi" });
 
   test("popup turns dark on auto, and the theme setting overrides it", async ({ page, context, serviceWorker }) => {
-    await seedRules(serviceWorker, [{ pattern: "Fluff", action: "warn", category: "freeform", matchMode: "exact" }]);
+    await seedRules(serviceWorker, [{ patterns: ["Fluff"], action: "warn", category: "freeform", matchMode: "exact" }]);
     await openAo3(page, AO3_PAGES.tagWorks);
     await expect
       .poll(() => serviceWorker.evaluate(async () => (await chrome.storage.local.get("ao3th_ao3_surface")).ao3th_ao3_surface))
@@ -86,7 +86,7 @@ test.describe("popup stats use the user's action colors", () => {
     const highlight = { ...DEFAULT_ACTION_STYLES.highlight, backgroundColor: "#e7f4ec", textColor: "#14532d" };
     const settings = { actionStyles: { ...DEFAULT_ACTION_STYLES, highlight } };
     await serviceWorker.evaluate(async (value) => chrome.storage.local.set({ ao3th_settings: value }), settings);
-    await seedRules(serviceWorker, [{ pattern: "Texting", action: "highlight", category: "freeform", matchMode: "exact" }]);
+    await seedRules(serviceWorker, [{ patterns: ["Texting"], action: "highlight", category: "freeform", matchMode: "exact" }]);
     await openAo3(page, AO3_PAGES.tagWorks);
 
     // Loading popup.html in a tab activates it; keep the AO3 tab active, then reload.

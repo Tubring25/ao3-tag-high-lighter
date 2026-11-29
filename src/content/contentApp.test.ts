@@ -174,10 +174,26 @@ describe("startContentApp", () => {
     expect(unmountHoverMenu).toHaveBeenLastCalledWith({ resetPickMode: true });
   });
 
+  it("gives the hover menu the current rules for the join screen, including after a refresh", async () => {
+    const work = createWork();
+    const firstRule = createRule({ id: "rule-1" });
+    const addedRule = createRule({ id: "rule-2", patterns: ["Angst"] });
+    const { deps, listRules, mountHoverMenu } = createDeps({
+      parseAo3Works: vi.fn(() => [work]),
+    });
+    listRules.mockResolvedValueOnce([firstRule]).mockResolvedValueOnce([firstRule, addedRule]);
+
+    await startContentApp(deps);
+    const options = mountHoverMenu.mock.calls[0][2];
+    expect(options.getRules?.()).toEqual([firstRule]);
+    await options.onRuleCreated();
+    expect(options.getRules?.()).toEqual([firstRule, addedRule]);
+  });
+
   it("refreshes rules and rerenders after a quick-add rule is created", async () => {
     const work = createWork();
     const firstRule = createRule({ id: "rule-1" });
-    const addedRule = createRule({ id: "rule-2", pattern: "Angst" });
+    const addedRule = createRule({ id: "rule-2", patterns: ["Angst"] });
     const addedResult = createMatchResult({
       tagMatches: [{ tagId: "tag-1", ruleId: "rule-2", action: "highlight" }],
     });
@@ -292,8 +308,8 @@ describe("startContentApp", () => {
   it("refreshes rules and renders again when RULES_UPDATED arrives", async () => {
     const work = createWork();
     const reparsedWork = createWork({ id: "work-2" });
-    const firstRule = createRule({ id: "rule-1", pattern: "Slow Burn" });
-    const secondRule = createRule({ id: "rule-2", pattern: "Angst" });
+    const firstRule = createRule({ id: "rule-1", patterns: ["Slow Burn"] });
+    const secondRule = createRule({ id: "rule-2", patterns: ["Angst"] });
     const firstResult = createMatchResult({ tagMatches: [{ tagId: "tag-1", ruleId: "rule-1", action: "highlight" }] });
     const secondResult = createMatchResult({ tagMatches: [{ tagId: "tag-1", ruleId: "rule-2", action: "warn" }] });
     const listenerRef = createListenerRef();
@@ -603,7 +619,7 @@ function createSettings(overrides: Partial<Settings> = {}): Settings {
 function createRule(overrides: Partial<Rule> = {}): Rule {
   return {
     id: "rule-1",
-    pattern: "Slow Burn",
+    patterns: ["Slow Burn"],
     action: "highlight",
     matchMode: "exact",
     category: "freeform",

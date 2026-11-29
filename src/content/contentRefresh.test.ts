@@ -11,7 +11,7 @@ const markup = (id = "work_1", tag = "Angst") => `<li id="${id}" class="work blu
 
 async function setup() {
   document.body.innerHTML = `<main id="main"><ol>${markup()}</ol></main>`;
-  let rules: Rule[] = [{ id: "collapse", pattern: "Angst", action: "hideWork", matchMode: "exact", category: "freeform", enabled: true, createdAt: 1, updatedAt: 1 }];
+  let rules: Rule[] = [{ id: "collapse", patterns: ["Angst"], action: "hideWork", matchMode: "exact", category: "freeform", enabled: true, createdAt: 1, updatedAt: 1 }];
   let settings: Settings = { extensionEnabled: true, hoverButtonEnabled: false, showToast: false, hideWorkMode: "collapse", enableOnWorkDetailPage: true, languagePreference: "en", themePreference: "auto", actionStyles: DEFAULT_ACTION_STYLES };
   let message: Parameters<ContentAppDeps["addMessageListener"]>[0] = () => {};
   let domChange = () => {};

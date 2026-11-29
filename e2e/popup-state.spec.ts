@@ -34,7 +34,7 @@ for (const language of ["en", "zh_CN"] as const) {
     });
 
     test("active and paused states stay compact and preserve quick-add preferences", async ({ page, context, serviceWorker }) => {
-      await seedRules(serviceWorker, [{ pattern: "Texting", action: "highlight", category: "freeform", matchMode: "exact" }]);
+      await seedRules(serviceWorker, [{ patterns: ["Texting"], action: "highlight", category: "freeform", matchMode: "exact" }]);
       await openAo3(page, AO3_PAGES.tagWorks);
       const popup = await context.newPage();
       await openPopup(popup, page, serviceWorker);

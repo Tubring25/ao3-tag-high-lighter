@@ -84,7 +84,7 @@ async function routeAo3Fixtures(context: BrowserContext, skin: Skin): Promise<vo
   });
 }
 
-export type RuleSeed = Pick<Rule, "pattern" | "action" | "category" | "matchMode">;
+export type RuleSeed = Pick<Rule, "patterns" | "action" | "category" | "matchMode"> & Pick<Partial<Rule>, "excludePatterns">;
 
 export async function seedRules(serviceWorker: Worker, seeds: readonly RuleSeed[]): Promise<void> {
   const rules: Rule[] = seeds.map((seed, index) => ({

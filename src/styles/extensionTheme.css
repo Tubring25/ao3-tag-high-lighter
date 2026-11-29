@@ -38,10 +38,15 @@
   --ao3th-control-border: #b7bec6;
   --ao3th-control-border-2: #c8ced4;
   --ao3th-control-border-3: #9aa2ad;
+  --ao3th-control-border-4: #8d969e;
+  --ao3th-surface-chip-hover: #dce1e6;
+  --ao3th-text-muted-6: #454a50;
+  --ao3th-accent-text-deep: #5e2926;
 
   --ao3th-accent: #990000;
   --ao3th-accent-hover: #7f0000;
   --ao3th-accent-text: #990000;
+  --ao3th-accent-text-hover: #7f0000;
   --ao3th-accent-border: #990000;
   --ao3th-on-accent: #ffffff;
   --ao3th-accent-tint: #f5e9e7;
@@ -90,10 +95,15 @@
   --ao3th-control-border: #5b626b;
   --ao3th-control-border-2: #5b626b;
   --ao3th-control-border-3: #6b7280;
+  --ao3th-control-border-4: #6b7280;
+  --ao3th-surface-chip-hover: #3a4047;
+  --ao3th-text-muted-6: #a0a6ae;
+  --ao3th-accent-text-deep: #f0b4ae;
 
   --ao3th-accent: #990000;
   --ao3th-accent-hover: #b32424;
   --ao3th-accent-text: #f28b82;
+  --ao3th-accent-text-hover: #f6a8a1;
   --ao3th-accent-border: #e57373;
   --ao3th-on-accent: #ffffff;
   --ao3th-accent-tint: #3d2421;

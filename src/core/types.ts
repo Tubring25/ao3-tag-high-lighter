@@ -2,7 +2,8 @@ export type RuleAction = "highlight" | "warn" | "hideWork";
 
 export type CustomizableRuleAction = Exclude<RuleAction, "hideWork">;
 
-export type MatchMode = "exact" | "contains" | "wildcard";
+/** `word` is `contains` limited to whole words, so `ace` skips `Grace`. */
+export type MatchMode = "exact" | "contains" | "word" | "wildcard";
 
 export type TagCategory = "relationship" | "character" | "freeform" | "all";
 
@@ -33,7 +34,10 @@ export type RuleActionStyles = Record<CustomizableRuleAction, RuleActionStyle>;
 export interface Rule {
   id: string;
   label?: string;
-  pattern: string;
+  /** A tag matches when any pattern matches (ADR-002). Stored as typed; compared normalized. */
+  patterns: string[];
+  /** A tag that contains any of these is skipped, whatever the match mode. Omitted when empty. */
+  excludePatterns?: string[];
   action: RuleAction;
   matchMode: MatchMode;
   category: TagCategory;

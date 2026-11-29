@@ -28,6 +28,7 @@
   --ao3th-menu-option-border: #d8d1c8;
   --ao3th-menu-option-hover-bg: #f3f4f6;
   --ao3th-menu-option-hover-border: #b8b0a7;
+  --ao3th-menu-muted-text: #3f4348;
   --ao3th-menu-highlight-hover-bg: #ffe9b5;
   --ao3th-menu-warn-hover-bg: #ead8d4;
 }
@@ -61,6 +62,7 @@
   --ao3th-menu-option-border: #4b5563;
   --ao3th-menu-option-hover-bg: #323842;
   --ao3th-menu-option-hover-border: #6b7280;
+  --ao3th-menu-muted-text: #c4c9d0;
   --ao3th-menu-highlight-hover-bg: color-mix(in srgb, var(--ao3th-highlight-bg) 85%, #ffffff);
   --ao3th-menu-warn-hover-bg: color-mix(in srgb, var(--ao3th-warn-bg) 85%, #ffffff);
 }

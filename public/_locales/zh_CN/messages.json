@@ -50,6 +50,81 @@
   "labelContains": {
     "message": "包含"
   },
+  "labelWord": {
+    "message": "包含整词"
+  },
+  "optionsExcludePatterns": {
+    "message": "排除文本"
+  },
+  "optionsAddPattern": {
+    "message": "添加"
+  },
+  "optionsEditPattern": {
+    "message": "编辑 $1"
+  },
+  "optionsRemovePattern": {
+    "message": "移除 $1"
+  },
+  "optionsPatternLimit": {
+    "message": "最多 $1 条"
+  },
+  "optionsInvalidPattern": {
+    "message": "请输入有效文本。"
+  },
+  "optionsEditingHint": {
+    "message": "按 Esc 取消编辑；点击底部按钮保留修改。"
+  },
+  "optionsAddingHint": {
+    "message": "按 Esc 取消添加；点击底部按钮保留修改。"
+  },
+  "optionsPatternRequired": {
+    "message": "请至少填一条匹配文本。"
+  },
+  "optionsMovePatterns": {
+    "message": "从「$1」（$3）移入 $2 条匹配文本。"
+  },
+  "optionsMergeRule": {
+    "message": "「$1」（$2）将并入此规则，保存后删除原规则。"
+  },
+  "ruleChanged": {
+    "message": "这条规则已在别处修改，已刷新编辑器。"
+  },
+  "ruleMoveChanged": {
+    "message": "来源规则已修改，请检查要移入的匹配文本后重试。"
+  },
+  "guideWordSummary": {
+    "message": "匹配完整的词或短语。Ace 会命中 Ace Character，但跳过 Grace。"
+  },
+  "guideWordBestFor": {
+    "message": "适合也可能出现在其他词里的短词。"
+  },
+  "quickAddJoinExisting": {
+    "message": "加入已有规则"
+  },
+  "quickAddBack": {
+    "message": "返回"
+  },
+  "quickAddRuleSearch": {
+    "message": "搜索匹配文本"
+  },
+  "quickAddRuleCount": {
+    "message": "$1 · $2 条匹配文本"
+  },
+  "quickAddRuleFull": {
+    "message": "$1 · 已满"
+  },
+  "quickAddNoRules": {
+    "message": "没有可加入的规则"
+  },
+  "quickAddNoResults": {
+    "message": "没有找到规则"
+  },
+  "quickAddJoined": {
+    "message": "已加入「$1」"
+  },
+  "quickAddRuleFullError": {
+    "message": "该规则已满，请选择其他规则。"
+  },
   "labelWildcard": {
     "message": "通配符"
   },
@@ -311,6 +386,9 @@
   "optionsSave": {
     "message": "保存"
   },
+  "optionsCancel": {
+    "message": "取消"
+  },
   "optionsCreate": {
     "message": "创建"
   },
@@ -351,10 +429,10 @@
     "message": "运行网站"
   },
   "optionsSitesHint": {
-    "message": "添加 AO3 镜像站并授予该网站访问权限，即可启用标签标记。"
+    "message": "添加使用 AO3 模板的网站并授予访问权限，即可启用标签标记。"
   },
   "optionsSitesTrustNote": {
-    "message": "只添加你信任的网站。镜像站的页面可能和 AO3 不同，部分标签可能无法标记。"
+    "message": "只添加你信任的网站，不要添加抓取 AO3 数据的网站。网站页面可能和 AO3 不同，部分标签可能无法标记。"
   },
   "optionsSiteDefault": {
     "message": "默认"
@@ -552,7 +630,7 @@
     "message": "匹配方式"
   },
   "guideExactSummary": {
-    "message": "完整匹配一个 AO3 标签。"
+    "message": "匹配整个 AO3 标签。大小写不影响匹配，连字符和空格视为相同，末尾括号中的作品名可以省略。"
   },
   "guideExactBestFor": {
     "message": "从 AO3 复制标签时优先使用。"
@@ -564,7 +642,7 @@
     "message": "适合主题词，比如 Violence。"
   },
   "guideWildcardSummary": {
-    "message": "用 * 表示可以变化的文字。"
+    "message": "用 * 表示可以变化的文字。不写 * 时，需要完整匹配整个标签。"
   },
   "guideWildcardBestFor": {
     "message": "适合开头或结尾会变化的标签。"
@@ -602,31 +680,127 @@
   "guideMatchingModesBody": {
     "message": "选择规则要怎样匹配 AO3 标签。"
   },
-  "guideNextTitle": {
-    "message": "下一步"
+  "guideOnThisPage": {
+    "message": "本页内容"
   },
-  "guideStepAo3Title": {
-    "message": "在 AO3 添加"
+  "guideMultiTitle": {
+    "message": "一条规则，多种写法"
   },
-  "guideStepAo3Body": {
-    "message": "悬停标签，点击 +，选择高亮、提醒或折叠。"
+  "guideMultiBody": {
+    "message": "一条规则最多放 $1 条匹配文本。标签命中任意一条就会生效，包含排除文本的标签除外。"
   },
-  "guideStepSafeTitle": {
-    "message": "先用精确匹配"
+  "guideMultiMergeTitle": {
+    "message": "意思相同，合并一条"
   },
-  "guideStepSafeBody": {
-    "message": "直接复制 AO3 标签时，先选精确匹配。需要更宽泛时，再用包含或通配符。"
+  "guideMultiMergeBody": {
+    "message": "不同写法放进同一条规则，改处理方式或暂停只需操作一次。"
   },
-  "guideStepTuneTitle": {
-    "message": "之后再微调"
+  "guideMultiExcludeTitle": {
+    "message": "排除相似标签"
   },
-  "guideStepTuneBody": {
-    "message": "回到规则管理，可以改颜色、暂停规则或调整匹配方式。"
+  "guideMultiExcludeBody": {
+    "message": "包含「$1」的标签会被跳过，与匹配方式无关。"
+  },
+  "guideMultiModeTitle": {
+    "message": "共用匹配方式"
+  },
+  "guideMultiModeBody": {
+    "message": "所有匹配文本都按这条规则的匹配方式（$1）处理。想混用，请分开写成不同规则。"
   },
   "optionsSiteEditing": {
     "message": "正在编辑“$1”"
   },
   "optionsSiteReplacePartial": {
     "message": "已添加 $1，但未能移除 $2。两个网站仍然启用，请手动移除旧地址。"
+  },
+  "ruleSaveFailed": {
+    "message": "规则保存失败，已保留输入，请再次保存重试。"
+  },
+  "ruleDuplicate": {
+    "message": "该规则已存在（匹配文本、动作、匹配方式和分类相同）。请编辑已有规则或修改这些字段。"
+  },
+  "hoverKeyboardHint": {
+    "message": "快速添加规则：Alt + 下方向键"
+  },
+  "ruleRetry": {
+    "message": "重试"
+  },
+  "guideNavAdd": {
+    "message": "添加规则"
+  },
+  "guideNavMatching": {
+    "message": "匹配方式"
+  },
+  "guideNavPatterns": {
+    "message": "多条文本"
+  },
+  "guideNavManage": {
+    "message": "管理规则"
+  },
+  "guideNavSites": {
+    "message": "模板类网站"
+  },
+  "guideAddTitle": {
+    "message": "在 AO3 添加规则"
+  },
+  "guideAddBody": {
+    "message": "新规则默认用精确匹配，分类与标签一致，之后可以在规则管理里修改。"
+  },
+  "guideAddDesktopStep1": {
+    "message": "鼠标移到标签上，点击旁边的 +。"
+  },
+  "guideAddDesktopStep2": {
+    "message": "选择处理方式，规则立即生效。"
+  },
+  "guideAddDesktopStep3": {
+    "message": "想把标签并入已有规则时，选「$1」，再搜索并点选那条规则。"
+  },
+  "guideAddToggle": {
+    "message": "不需要 + 时，可以在扩展弹窗里关闭。"
+  },
+  "guideManageTitle": {
+    "message": "管理规则"
+  },
+  "guideManageBody": {
+    "message": "在扩展弹窗中点「$1」进入。"
+  },
+  "guidePauseTitle": {
+    "message": "暂停"
+  },
+  "guidePauseBody": {
+    "message": "扩展弹窗里的开关可以暂停全部规则；单条规则用列表中该行的开关暂停。"
+  },
+  "guideCategoryTitle": {
+    "message": "分类"
+  },
+  "guideCategoryBody": {
+    "message": "规则可以只作用于关系、角色或自由标签。例如「包含整词 Vi」的规则设为关系后，只会标记 Caitlyn/Vi，不会标记 Firefighter Vi。"
+  },
+  "guideStylesTitle": {
+    "message": "标签样式"
+  },
+  "guideStylesBody": {
+    "message": "高亮和提醒的名称、颜色都可以修改，也可以直接选推荐配色。折叠样式固定不变。"
+  },
+  "guideSitesTitle": {
+    "message": "在 AO3 模板类网站使用"
+  },
+  "guideSitesStep1": {
+    "message": "在规则管理中打开「$1」，点「$2」。"
+  },
+  "guideSitesStep2": {
+    "message": "输入网站地址，点「$1」，浏览器询问时允许访问。"
+  },
+  "guideSitesStep3": {
+    "message": "刷新该网站上已打开的页面。"
+  },
+  "guideFeedbackPrompt": {
+    "message": "遇到问题或有想法？"
+  },
+  "guideFeedbackLink": {
+    "message": "在 GitHub 反馈"
+  },
+  "optionsFeedback": {
+    "message": "反馈问题"
   }
 }

@@ -2,15 +2,25 @@ import type { ParsedTag, ParsedWork, Rule, Settings } from "../core/types";
 import { DEFAULT_ACTION_STYLES } from "../core/actionStyles";
 import { LOG_PREFIX } from "../shared/constants";
 import { formatRuleSaveError } from "../shared/ruleError";
-import { getEffectiveLanguageTag, getLocalizedCustomizableActionLabel, t } from "../shared/i18n";
+import {
+  getEffectiveLanguageTag,
+  getLocalizedActionLabel,
+  getLocalizedCustomizableActionLabel,
+  t,
+} from "../shared/i18n";
 import { detectInputMode, type QuickAddInputMode } from "../shared/inputMode";
+import { requestMutation } from "../storage/mutationClient";
 import { addRule as defaultAddRule } from "../storage/ruleStorage";
+import { findJoinCandidates } from "./quickAddRules";
 import { showToast as defaultShowToast } from "./toast";
 
 type QuickAddRuleInput = Omit<Rule, "id" | "createdAt" | "updatedAt">;
 
 export interface HoverMenuOptions {
   addRule?: (input: QuickAddRuleInput) => Promise<Rule>;
+  /** Current rules for the "add to existing rule" screen. Without it the entry is not offered. */
+  getRules?: () => readonly Rule[];
+  appendPattern?: (ruleId: string, pattern: string) => Promise<Rule>;
   onRuleCreated: () => void | Promise<void>;
   showToast?: (message: string) => void;
   inputMode?: QuickAddInputMode;
@@ -36,6 +46,10 @@ let touchPickModeActive = false;
 let touchToggle: HTMLButtonElement | null = null;
 let pickBar: HTMLElement | null = null;
 let pickableTagElements: HTMLElement[] = [];
+let activeSettings: Settings | null = null;
+let activeOptions: HoverMenuOptions | null = null;
+
+type MenuScreen = "actions" | "join";
 
 export function mountHoverMenu(
   works: readonly ParsedWork[],
@@ -52,10 +66,13 @@ export function mountHoverMenu(
 
   const inputMode = options.inputMode ?? detectInputMode();
   activeInputMode = inputMode;
+  activeSettings = settings;
+  activeOptions = options;
   const root = ensureShadowRoot();
   injectShadowStyles(root);
 
-  hoverMenu = createMenu(settings, inputMode);
+  // The second screen is desktop only for now; touch keeps the three actions.
+  hoverMenu = createMenu(settings, inputMode, inputMode === "pointer" && Boolean(options.getRules));
 
   if (inputMode === "touch") {
     mountTouchMode(works, root);
@@ -63,6 +80,9 @@ export function mountHoverMenu(
     touchPickModeActive = false;
     mountPointerMode(works, root);
   }
+
+  const joinSearch = hoverMenu.querySelector<HTMLInputElement>("[data-ao3th-join-search]");
+  if (joinSearch) addManagedListener(joinSearch, "input", renderJoinList);
 
   addManagedListener(hoverMenu, "click", (event) => {
     void handleMenuClick(event, settings, options).catch((error) => {
@@ -72,6 +92,10 @@ export function mountHoverMenu(
 
   addManagedListener(hoverMenu, "keydown", (event) => {
     if (!(event instanceof KeyboardEvent) || !hoverMenu) return;
+    if (getMenuScreen() === "join") {
+      handleJoinKeydown(event);
+      return;
+    }
     const items = Array.from(hoverMenu.querySelectorAll<HTMLButtonElement>("[data-ao3th-menu-option]:not(:disabled)"));
     const index = items.indexOf(shadowRoot?.activeElement as HTMLButtonElement);
     let next: number;
@@ -117,6 +141,8 @@ export function unmountHoverMenu(options: { resetPickMode?: boolean } = {}): voi
   pickBar = null;
   pickableTagElements = [];
   activeInputMode = "pointer";
+  activeSettings = null;
+  activeOptions = null;
   shadowRoot = null;
   shadowHost?.remove();
   shadowHost = null;
@@ -245,6 +271,20 @@ async function handleMenuClick(
   const target = event.target;
   if (!(target instanceof HTMLElement)) return;
 
+  if (target.closest("[data-ao3th-join-open]")) {
+    if (lockedMenuTag && hoverMenu?.getAttribute("aria-busy") !== "true") showScreen("join");
+    return;
+  }
+  if (target.closest("[data-ao3th-join-back]")) {
+    if (hoverMenu?.getAttribute("aria-busy") !== "true") showScreen("actions");
+    return;
+  }
+  const joinRule = target.closest<HTMLButtonElement>("[data-ao3th-join-rule]");
+  if (joinRule) {
+    await handleJoinRule(joinRule, settings, options);
+    return;
+  }
+
   const option = target.closest<HTMLButtonElement>("[data-ao3th-menu-option]");
   if (!option || !lockedMenuTag) return;
 
@@ -255,6 +295,7 @@ async function handleMenuClick(
   const menu = hoverMenu;
   if (!menu || menu.getAttribute("aria-busy") === "true") return;
   const buttons = Array.from(menu.querySelectorAll<HTMLButtonElement>("button"));
+  const wasDisabled = buttons.map((button) => button.disabled);
   const errorNotice = menu.querySelector<HTMLElement>("[role=alert]");
   if (errorNotice) errorNotice.textContent = "";
   menu.setAttribute("aria-busy", "true");
@@ -262,7 +303,7 @@ async function handleMenuClick(
   menu.focus();
   try {
     await (options.addRule ?? defaultAddRule)({
-      pattern: selectedTag.text,
+      patterns: [selectedTag.text],
       action,
       matchMode: "exact",
       category: selectedTag.category,
@@ -276,7 +317,7 @@ async function handleMenuClick(
     return;
   } finally {
     menu.setAttribute("aria-busy", "false");
-    buttons.forEach((button) => { button.disabled = false; });
+    buttons.forEach((button, index) => { button.disabled = wasDisabled[index]; });
     if (menu === hoverMenu && isMenuOpen()) option.focus();
   }
 
@@ -376,6 +417,102 @@ function injectShadowStyles(root: ShadowRoot): void {
       text-align: left;
     }
 
+    [data-ao3th-screen-panel][hidden] {
+      display: none;
+    }
+
+    [data-ao3th-join-open] {
+      display: flex;
+      justify-content: space-between;
+      color: var(--ao3th-menu-text);
+    }
+
+    [data-ao3th-join-head] {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    [data-ao3th-join-head] [data-ao3th-menu-title] {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    [data-ao3th-join-back] {
+      flex: none;
+      padding: 4px 8px;
+      border: 1px solid var(--ao3th-menu-option-border);
+      border-radius: 0;
+      background: var(--ao3th-menu-option-bg);
+      color: var(--ao3th-menu-text);
+      cursor: pointer;
+      font: 400 13px/1.25 ${FONT_STACK};
+    }
+
+    [data-ao3th-join-search] {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      margin: 8px 0 0;
+      padding: 6px 8px;
+      border: 1px solid var(--ao3th-menu-option-border);
+      border-radius: 0;
+      background: var(--ao3th-menu-option-bg);
+      color: var(--ao3th-menu-text);
+      font: 400 13px/1.25 ${FONT_STACK};
+    }
+
+    [data-ao3th-join-list] {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    [data-ao3th-join-rule] {
+      display: grid;
+      gap: 1px;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid var(--ao3th-menu-option-border);
+      border-radius: 0;
+      background: var(--ao3th-menu-option-bg);
+      color: var(--ao3th-menu-text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    [data-ao3th-join-rule]:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    [data-ao3th-join-rule-name] {
+      overflow: hidden;
+      font: 600 13px/1.25 ${FONT_STACK};
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    [data-ao3th-join-rule-meta] {
+      color: var(--ao3th-menu-muted-text);
+      font: 400 12px/1.25 ${FONT_STACK};
+    }
+
+    [data-ao3th-join-empty] {
+      margin: 0;
+      padding: 6px 2px;
+      color: var(--ao3th-menu-muted-text);
+      font: 400 13px/1.25 ${FONT_STACK};
+    }
+
+    [data-ao3th-join-back]:focus-visible,
+    [data-ao3th-join-rule]:focus-visible:not(:disabled) {
+      background: var(--ao3th-menu-option-hover-bg);
+      border-color: var(--ao3th-menu-option-hover-border);
+    }
+
     [data-action="highlight"] {
       background: var(--ao3th-highlight-bg);
       color: var(--ao3th-highlight-text);
@@ -404,7 +541,9 @@ function injectShadowStyles(root: ShadowRoot): void {
         opacity: 1;
       }
 
-      [data-ao3th-menu-option]:hover {
+      [data-ao3th-menu-option]:hover,
+      [data-ao3th-join-back]:hover,
+      [data-ao3th-join-rule]:hover:not(:disabled) {
         background: var(--ao3th-menu-option-hover-bg);
         border-color: var(--ao3th-menu-option-hover-border);
       }
@@ -535,14 +674,18 @@ function createPickBar(): HTMLElement {
   return bar;
 }
 
-function createMenu(settings: Settings, inputMode: QuickAddInputMode): HTMLElement {
+function createMenu(settings: Settings, inputMode: QuickAddInputMode, withJoinScreen: boolean): HTMLElement {
   const menu = document.createElement("div");
   menu.dataset.ao3thHoverMenu = "true";
+  menu.dataset.ao3thScreen = "actions";
   menu.id = "ao3th-quick-add-menu";
   menu.tabIndex = -1;
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", t("hoverMenuAria"));
   menu.hidden = true;
+
+  const actionsScreen = document.createElement("div");
+  actionsScreen.dataset.ao3thScreenPanel = "actions";
 
   const title = document.createElement("p");
   title.dataset.ao3thMenuTitle = "true";
@@ -560,10 +703,14 @@ function createMenu(settings: Settings, inputMode: QuickAddInputMode): HTMLEleme
     options.appendChild(option);
   }
 
+  if (withJoinScreen) options.appendChild(createJoinOpenOption());
+
   const errorNotice = document.createElement("p");
   errorNotice.setAttribute("role", "alert");
   errorNotice.style.overflowWrap = "anywhere";
-  menu.append(title, options);
+  actionsScreen.append(title, options);
+  menu.append(actionsScreen);
+  if (withJoinScreen) menu.append(createJoinScreen());
 
   if (inputMode === "touch") {
     menu.dataset.ao3thLayout = "sheet";
@@ -577,6 +724,55 @@ function createMenu(settings: Settings, inputMode: QuickAddInputMode): HTMLEleme
 
   menu.append(errorNotice);
   return menu;
+}
+
+function createJoinOpenOption(): HTMLButtonElement {
+  const option = document.createElement("button");
+  option.type = "button";
+  option.dataset.ao3thMenuOption = "true";
+  option.dataset.ao3thJoinOpen = "true";
+  option.setAttribute("role", "menuitem");
+  option.setAttribute("aria-haspopup", "dialog");
+  const label = document.createElement("span");
+  label.textContent = t("quickAddJoinExisting");
+  const chevron = document.createElement("span");
+  chevron.textContent = "\u203a";
+  chevron.setAttribute("aria-hidden", "true");
+  option.append(label, chevron);
+  return option;
+}
+
+function createJoinScreen(): HTMLElement {
+  const screen = document.createElement("div");
+  screen.dataset.ao3thScreenPanel = "join";
+  screen.hidden = true;
+
+  const head = document.createElement("div");
+  head.dataset.ao3thJoinHead = "true";
+  const back = document.createElement("button");
+  back.type = "button";
+  back.dataset.ao3thJoinBack = "true";
+  const backArrow = document.createElement("span");
+  backArrow.textContent = "\u2039 ";
+  backArrow.setAttribute("aria-hidden", "true");
+  back.append(backArrow, t("quickAddBack"));
+  const title = document.createElement("p");
+  title.dataset.ao3thMenuTitle = "true";
+  title.textContent = t("quickAddJoinExisting");
+  head.append(back, title);
+
+  const search = document.createElement("input");
+  search.type = "search";
+  search.dataset.ao3thJoinSearch = "true";
+  search.autocomplete = "off";
+  search.placeholder = t("quickAddRuleSearch");
+  search.setAttribute("aria-label", t("quickAddRuleSearch"));
+
+  const list = document.createElement("div");
+  list.dataset.ao3thJoinList = "true";
+
+  screen.append(head, search, list);
+  return screen;
 }
 
 function getQuickAddActionLabel(action: Rule["action"], settings: Settings): string {
@@ -614,10 +810,17 @@ function showMenu(): void {
 
   lockedMenuTag = currentTag;
   updateMenuContext(hoverMenu, lockedMenuTag);
+  applyScreen(hoverMenu, "actions");
   hoverMenu.hidden = false;
   hoverButton.dataset.ao3thActive = "true";
   hoverButton.setAttribute("aria-expanded", "true");
+  positionMenu();
 
+  hoverMenu.querySelector<HTMLButtonElement>("[data-ao3th-menu-option]")?.focus();
+}
+
+function positionMenu(): void {
+  if (!hoverMenu || !lockedMenuTag) return;
   const tagRect = lockedMenuTag.element.getBoundingClientRect();
   const position = clampPosition(
     tagRect.left,
@@ -627,8 +830,6 @@ function showMenu(): void {
   );
   hoverMenu.style.left = `${position.left}px`;
   hoverMenu.style.top = `${position.top}px`;
-
-  hoverMenu.querySelector<HTMLButtonElement>("[data-ao3th-menu-option]")?.focus();
 }
 
 function openSheet(tag: ParsedTag): void {
@@ -640,6 +841,7 @@ function openSheet(tag: ParsedTag): void {
   lockedMenuTag = tag;
   setHoveredTagElement(tag.element);
   updateMenuContext(hoverMenu, tag);
+  applyScreen(hoverMenu, "actions");
   hoverMenu.hidden = false;
   hoverMenu.querySelector<HTMLButtonElement>("[data-ao3th-menu-option]")?.focus();
 }
@@ -709,6 +911,139 @@ function cancelHide(): void {
 
 function isMenuOpen(): boolean {
   return Boolean(hoverMenu && !hoverMenu.hidden);
+}
+
+function getMenuScreen(): MenuScreen {
+  return hoverMenu?.dataset.ao3thScreen === "join" ? "join" : "actions";
+}
+
+/** The action list is a menu; the search screen holds an input, so it is announced as a dialog. */
+function applyScreen(menu: HTMLElement, screen: MenuScreen): void {
+  menu.dataset.ao3thScreen = screen;
+  menu.setAttribute("role", screen === "join" ? "dialog" : "menu");
+  menu.setAttribute("aria-label", screen === "join" ? t("quickAddJoinExisting") : t("hoverMenuAria"));
+  for (const panel of menu.querySelectorAll<HTMLElement>("[data-ao3th-screen-panel]")) {
+    panel.hidden = panel.dataset.ao3thScreenPanel !== screen;
+  }
+  if (screen === "actions") {
+    const search = menu.querySelector<HTMLInputElement>("[data-ao3th-join-search]");
+    if (search) search.value = "";
+  }
+}
+
+function showScreen(screen: MenuScreen): void {
+  const menu = hoverMenu;
+  if (!menu || !menu.querySelector("[data-ao3th-screen-panel=join]")) return;
+  const errorNotice = menu.querySelector<HTMLElement>("[role=alert]");
+  if (errorNotice) errorNotice.textContent = "";
+  applyScreen(menu, screen);
+  if (screen === "join") {
+    renderJoinList();
+    menu.querySelector<HTMLInputElement>("[data-ao3th-join-search]")?.focus();
+  } else {
+    menu.querySelector<HTMLButtonElement>("[data-ao3th-join-open]")?.focus();
+  }
+  positionMenu();
+}
+
+function renderJoinList(): void {
+  const menu = hoverMenu;
+  const list = menu?.querySelector<HTMLElement>("[data-ao3th-join-list]");
+  const search = menu?.querySelector<HTMLInputElement>("[data-ao3th-join-search]");
+  const settings = activeSettings;
+  const getRules = activeOptions?.getRules;
+  if (!list || !search || !lockedMenuTag || !settings || !getRules) return;
+
+  const query = search.value;
+  const candidates = findJoinCandidates(getRules(), lockedMenuTag, query);
+  if (candidates.length === 0) {
+    const empty = document.createElement("p");
+    empty.dataset.ao3thJoinEmpty = "true";
+    empty.setAttribute("role", "status");
+    empty.textContent = query.trim() ? t("quickAddNoResults") : t("quickAddNoRules");
+    list.replaceChildren(empty);
+    return;
+  }
+
+  list.replaceChildren(...candidates.map(({ rule, full }) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.dataset.ao3thJoinRule = "true";
+    row.dataset.ruleId = rule.id;
+    row.disabled = full;
+    const name = document.createElement("span");
+    name.dataset.ao3thJoinRuleName = "true";
+    name.textContent = rule.patterns[0];
+    name.title = rule.patterns[0];
+    const actionLabel = getLocalizedActionLabel(rule.action, settings.actionStyles);
+    const meta = document.createElement("span");
+    meta.dataset.ao3thJoinRuleMeta = "true";
+    meta.textContent = full
+      ? t("quickAddRuleFull", [actionLabel])
+      : t("quickAddRuleCount", [actionLabel, rule.patterns.length]);
+    row.append(name, meta);
+    return row;
+  }));
+}
+
+function handleJoinKeydown(event: KeyboardEvent): void {
+  if (!hoverMenu || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+  // Tab, Home, End and typing keep their native behavior inside the search field.
+  const items = [
+    hoverMenu.querySelector<HTMLElement>("[data-ao3th-join-search]"),
+    ...hoverMenu.querySelectorAll<HTMLElement>("[data-ao3th-join-rule]:not(:disabled)"),
+  ].filter((item): item is HTMLElement => item !== null);
+  const index = items.indexOf(shadowRoot?.activeElement as HTMLElement);
+  const next = event.key === "ArrowDown"
+    ? (index + 1) % items.length
+    : (index - 1 + items.length) % items.length;
+  event.preventDefault();
+  items[next]?.focus();
+}
+
+async function handleJoinRule(button: HTMLButtonElement, settings: Settings, options: HoverMenuOptions): Promise<void> {
+  const menu = hoverMenu;
+  const tag = lockedMenuTag;
+  const ruleId = button.dataset.ruleId;
+  if (!menu || !tag || !ruleId || button.disabled || menu.getAttribute("aria-busy") === "true") return;
+
+  const ruleName = button.querySelector("[data-ao3th-join-rule-name]")?.textContent ?? "";
+  const errorNotice = menu.querySelector<HTMLElement>("[role=alert]");
+  if (errorNotice) errorNotice.textContent = "";
+  const controls = Array.from(menu.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+    "[data-ao3th-screen-panel=join] button, [data-ao3th-screen-panel=join] input"
+  ));
+  const wasDisabled = controls.map((control) => control.disabled);
+  menu.setAttribute("aria-busy", "true");
+  controls.forEach((control) => { control.disabled = true; });
+  menu.focus();
+  try {
+    await (options.appendPattern ?? defaultAppendPattern)(ruleId, tag.text);
+  } catch (error) {
+    console.error(`${LOG_PREFIX} Hover menu error:`, error);
+    if (errorNotice) errorNotice.textContent = formatJoinError(error);
+    return;
+  } finally {
+    menu.setAttribute("aria-busy", "false");
+    controls.forEach((control, index) => { control.disabled = wasDisabled[index]; });
+    if (menu === hoverMenu && isMenuOpen()) button.focus();
+  }
+
+  if (menu === hoverMenu) dismissMenu();
+  await options.onRuleCreated();
+
+  if (settings.showToast) {
+    (options.showToast ?? defaultShowToast)(t("quickAddJoined", [ruleName]));
+  }
+}
+
+function defaultAppendPattern(ruleId: string, pattern: string): Promise<Rule> {
+  return requestMutation("appendPattern", ruleId, pattern);
+}
+
+function formatJoinError(error: unknown): string {
+  if (error instanceof Error && error.message.startsWith("Rule full:")) return t("quickAddRuleFullError");
+  return formatRuleSaveError(error);
 }
 
 function updateMenuContext(menu: HTMLElement, tag: ParsedTag): void {
