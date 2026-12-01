@@ -18,13 +18,6 @@ body {
   font-family: var(--ao3th-font-ui);
 }
 
-/* Touch browsers (Firefox Android) open the popup as a full page instead. */
-@media (hover: none) and (pointer: coarse) {
-  body {
-    width: auto;
-  }
-}
-
 .popup-shell {
   box-sizing: border-box;
   display: flex;
@@ -33,6 +26,18 @@ body {
   min-width: 0;
   padding: 22px;
   border: 1px solid var(--ao3th-border-strong);
+}
+
+/* Touch browsers (Firefox Android) open the popup as a full page instead. */
+@media (hover: none) and (pointer: coarse) {
+  body {
+    width: auto;
+  }
+
+  /* The frame only makes sense around a dropdown; a full page needs none. */
+  .popup-shell {
+    border: 0;
+  }
 }
 
 [hidden] {
