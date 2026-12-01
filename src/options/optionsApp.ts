@@ -1334,6 +1334,7 @@ export async function renderOptionsApp(
     siteFormMessage = null;
     renderPage();
     container.querySelector<HTMLInputElement>("[data-site-form] input")?.focus();
+    revealEditor("[data-options-site-editor]");
   }
 
   function openSiteEditEditor(host: string): void {
@@ -1345,6 +1346,7 @@ export async function renderOptionsApp(
     siteFormMessage = null;
     renderPage();
     container.querySelector<HTMLInputElement>("[data-site-form] input")?.focus();
+    revealEditor("[data-options-site-editor]");
   }
 
   function closeSiteEditor(): void {
@@ -1598,6 +1600,7 @@ export async function renderOptionsApp(
     selectedRuleId = null;
     editorOpen = true;
     renderPage();
+    revealEditor("[data-options-editor]");
   }
 
   function openStylesEditor(): void {
@@ -1607,6 +1610,7 @@ export async function renderOptionsApp(
     selectedRuleId = null;
     editorOpen = true;
     renderPage();
+    revealEditor("[data-options-editor]");
   }
 
   function openSitesPage(): void {
@@ -1625,6 +1629,17 @@ export async function renderOptionsApp(
     selectedRuleId = ruleId;
     editorOpen = true;
     renderPage();
+    revealEditor("[data-options-editor]");
+  }
+
+  /** On narrow screens the editor sits below the list, so bring it into view when it opens. */
+  function revealEditor(selector: string): void {
+    const editor = container.querySelector<HTMLElement>(selector);
+    if (!editor?.scrollIntoView) return;
+    const { top } = editor.getBoundingClientRect();
+    if (top >= 0 && top <= window.innerHeight * 0.6) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    editor.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   function createEditorCancelButton(draftKey?: string): HTMLButtonElement {

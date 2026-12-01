@@ -144,6 +144,33 @@ describe("renderOptionsApp", () => {
     expect(container.textContent).toContain("Editing “Angst”");
   });
 
+  it("scrolls the editor into view only when it opens below the fold", async () => {
+    const container = document.createElement("div");
+    const scrollIntoView = vi.fn();
+    let editorTop = window.innerHeight + 200;
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return { top: this.matches("[data-options-editor]") ? editorTop : 0 } as DOMRect;
+    });
+    // jsdom has no scrollIntoView; install one for this test only.
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { value: scrollIntoView, configurable: true });
+
+    try {
+      await renderOptionsApp(container, createDeps());
+      getButton(container, "[data-options-add]").click();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(getEditor(container));
+
+      editorTop = 40;
+      container.querySelector<HTMLElement>('[data-rule-row][data-rule-id="rule-2"]')?.click();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      rectSpy.mockRestore();
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+    }
+  });
+
   it.each([
     { opener: "[data-options-add]", title: "New rule", action: "highlight" },
     { opener: '[data-rule-action="edit"][data-rule-id="rule-2"]', title: "Editing “Angst”", action: "warn" },
