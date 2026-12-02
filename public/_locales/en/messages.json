@@ -805,5 +805,50 @@
   },
   "optionsFeedback": {
     "message": "Send feedback"
+  },
+  "mobileAll": {
+    "message": "All"
+  },
+  "mobileSelect": {
+    "message": "Select"
+  },
+  "mobileSelectAll": {
+    "message": "Select all"
+  },
+  "mobileSettings": {
+    "message": "Settings"
+  },
+  "mobileFilter": {
+    "message": "Filter"
+  },
+  "mobileDone": {
+    "message": "Done"
+  },
+  "mobileDeleteSelected": {
+    "message": "Delete selected ($1)"
+  },
+  "mobileDeleteRule": {
+    "message": "Delete rule"
+  },
+  "mobileEditRule": {
+    "message": "Edit rule"
+  },
+  "mobileRuleStatus": {
+    "message": "Enable rule “$1”"
+  },
+  "mobilePatternPlaceholder": {
+    "message": "Enter tag text"
+  },
+  "mobileExcludePlaceholder": {
+    "message": "Enter text to exclude"
+  },
+  "mobileEmptyQuickAdd": {
+    "message": "On an AO3 page, tap + in the bottom-right corner to add a rule from a tag."
+  },
+  "mobileEditSite": {
+    "message": "Edit site"
+  },
+  "mobileRemoveSite": {
+    "message": "Remove site"
   }
 }

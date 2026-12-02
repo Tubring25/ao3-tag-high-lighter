@@ -1,97 +1,49 @@
-import type {
-  CustomizableRuleAction,
-  LanguagePreference,
-  ThemePreference,
-  MatchMode,
-  Rule,
-  RuleAction,
-  RuleActionStyles,
-  Settings,
-  TagCategory,
-} from "../core/types";
-import { ACTION_STYLE_PRESETS, resolveDarkActionColors } from "../core/actionStyles";
+import type { LanguagePreference, ThemePreference, Rule, RuleAction } from "../core/types";
 import { applyActionColors } from "../shared/actionColors";
-import { deriveDarkColors } from "../core/color";
-import { cleanPatternList, MAX_RULE_EXCLUDE_PATTERNS, MAX_RULE_PATTERNS, patternKey, splitPatternInput } from "../core/rulePatterns";
-import { LOG_PREFIX, STORAGE_KEY_RULES } from "../shared/constants";
-import { createPatternField, type PatternChip } from "./patternField";
-import { AO3_HOST, getCustomHosts, parseCustomHostInput, toCustomOriginPattern } from "../shared/customHosts";
-import { getExtensionApi } from "../shared/extensionApi";
+import { MAX_RULE_EXCLUDE_PATTERNS, MAX_RULE_PATTERNS } from "../core/rulePatterns";
+import { createPatternField } from "./patternField";
+import { AO3_HOST } from "../shared/customHosts";
 import { FEEDBACK_URL } from "../shared/links";
 import { formatRuleSaveError } from "../shared/ruleError";
+import { getLocalizedActionLabel, applyDocumentLanguage, setLanguagePreference, t } from "../shared/i18n";
 import {
-  getLocalizedActionLabel,
-  getLocalizedCustomizableActionLabel,
-  getLocalizedPresetName,
-  applyDocumentLanguage,
-  setLanguagePreference,
-  t,
-} from "../shared/i18n";
+  ACTIONS,
+  CATEGORIES,
+  MATCH_MODES,
+  applyRuleEdit as applyRuleEditToList,
+  collectPatternMoves,
+  createRealDeps,
+  dropStaleMoveChips,
+  filterRules,
+  formatCategory,
+  formatMatchMode,
+  isRuleConflictError,
+  isSourceRuleConflict,
+  patternSuggestions,
+  startSiteRemoval,
+  startSiteSave,
+  withPendingPattern,
+  type ActionFilter,
+  type CategoryFilter,
+  type OptionsAppDeps,
+  type PatternMoves,
+  type RuleDraft,
+  type SiteMessage,
+  type StatusFilter,
+} from "./optionsLogic";
 import {
-  saveRuleEdit as defaultSaveRuleEdit,
-  deleteRule as defaultDeleteRule,
-  deleteRules as defaultDeleteRules,
-  listRules as defaultListRules,
-  toggleRule as defaultToggleRule,
-  type SaveRuleEditInput,
-} from "../storage/ruleStorage";
-import {
-  getSettings as defaultGetSettings,
-  saveSettings as defaultSaveSettings,
-} from "../storage/settingsStorage";
+  bindStyleForm,
+  createFieldWrapper,
+  createLockedStyleRow,
+  createStyleEditorRow,
+  readRuleDraft,
+  readStyleForm,
+  renderMergeNote,
+} from "./optionsForms";
 
-type RuleFields = SaveRuleEditInput["fields"];
-interface RuleDraft {
-  fields: RuleFields;
-  patterns: PatternChip[];
-  pendingPattern: string;
-  pendingExclude: string;
-  editingPattern?: number;
-  editingExclude?: number;
-  exclusionsOpen: boolean;
-  baseUpdatedAt?: number;
-}
-type ActionFilter = RuleAction | "all";
-type CategoryFilter = TagCategory | "all-categories";
-type StatusFilter = "all" | "enabled" | "disabled";
+export type { OptionsAppDeps } from "./optionsLogic";
+
 type EditorMode = "create" | "edit" | "styles";
-type SiteMessage = { tone: "success" | "error"; text: string };
-
-export interface OptionsAppDeps {
-  listRules(): Promise<Rule[]>;
-  saveRuleEdit(input: SaveRuleEditInput): Promise<{ rule: Rule; deletedRuleIds: string[] }>;
-  addRulesListener(callback: () => void): void;
-  deleteRule(id: string): Promise<void>;
-  deleteRules(ids: readonly string[]): Promise<void>;
-  toggleRule(id: string): Promise<Rule>;
-  getSettings(): Promise<Settings>;
-  saveSettings(patch: Partial<Settings>): Promise<Settings>;
-  confirmDelete(rule: Rule): boolean;
-  confirmBulkDelete(count: number): boolean;
-  confirmRemoveSites(hosts: readonly string[]): boolean;
-  alertError(message: string): void;
-  listCustomHosts(): Promise<string[]>;
-  requestCustomHost(host: string): Promise<boolean>;
-  removeCustomHosts(hosts: readonly string[]): Promise<boolean>;
-  addCustomHostsListener(callback: () => void): void;
-  logError(error: unknown): void;
-}
-
-interface ChromeLike {
-  runtime?: { onMessage?: { addListener(callback: (message: unknown) => void): void } };
-  storage?: { onChanged?: { addListener(callback: (changes: Record<string, unknown>, area: string) => void): void } };
-  permissions?: {
-    getAll(): Promise<{ origins?: string[] }>;
-    request(permissions: { origins: string[] }): Promise<boolean>;
-    remove(permissions: { origins: string[] }): Promise<boolean>;
-    onAdded?: { addListener(callback: () => void): void };
-    onRemoved?: { addListener(callback: () => void): void };
-  };
-}
-
-const ACTIONS: readonly RuleAction[] = ["highlight", "warn", "hideWork"];
-const MATCH_MODES: readonly MatchMode[] = ["exact", "contains", "word", "wildcard"];
-const CATEGORIES: readonly TagCategory[] = ["all", "relationship", "character", "freeform"];
 
 export async function renderOptionsApp(
   container: HTMLElement,
@@ -542,18 +494,7 @@ export async function renderOptionsApp(
   }
 
   function getFilteredRules(): Rule[] {
-    const searchKey = patternKey(filterText);
-    return allRules.filter((rule) => {
-      const matchesText = filterText === "" || rule.patterns.some((text) =>
-        text.toLowerCase().includes(filterText) || (searchKey && patternKey(text).includes(searchKey)));
-      const matchesAction = filterAction === "all" || rule.action === filterAction;
-      const matchesCategory = filterCategory === "all-categories" || rule.category === filterCategory;
-      const matchesStatus =
-        filterStatus === "all" ||
-        (filterStatus === "enabled" && rule.enabled) ||
-        (filterStatus === "disabled" && !rule.enabled);
-      return matchesText && matchesAction && matchesCategory && matchesStatus;
-    });
+    return filterRules(allRules, { text: filterText, action: filterAction, category: filterCategory, status: filterStatus });
   }
 
   function createRuleRow(rule: Rule): HTMLElement {
@@ -789,49 +730,14 @@ export async function renderOptionsApp(
     form.appendChild(footer);
 
     function readDraft(): RuleDraft {
-      const formData = new FormData(form);
-      const positive = patterns.read();
-      const negative = excludes.read();
-      return {
-        fields: {
-          label: fields?.label,
-          note: fields?.note,
-          groupId: fields?.groupId,
-          source: fields?.source ?? (id ? undefined : "manual"),
-          patterns: positive.chips.map(({ text }) => text),
-          excludePatterns: negative.chips.map(({ text }) => text),
-          action: formData.get("action") as RuleAction,
-          matchMode: formData.get("matchMode") as MatchMode,
-          category: formData.get("category") as TagCategory,
-          enabled: formData.get("enabled") === "on",
-        },
-        patterns: positive.chips,
-        pendingPattern: positive.pending,
-        pendingExclude: negative.pending,
-        editingPattern: positive.editing,
-        editingExclude: negative.editing,
-        exclusionsOpen: details.open,
-        baseUpdatedAt,
-      };
+      return readRuleDraft(form, patterns, excludes, details.open, { fields, isNew: !id, baseUpdatedAt });
     }
 
     function renderMeta(current: RuleDraft): void {
       const count = current.fields.excludePatterns?.length ?? 0;
       summary.textContent = t("optionsExcludePatterns") + (count ? ` (${count})` : "");
-      const preview = withPendingPattern(current);
-      const moves = collectPatternMoves(allRules, id, baseline, preview);
-      mergeNote.replaceChildren();
-      for (const source of allRules) {
-        const keys = new Set(moves.filter((move) => move.ruleId === source.id).map((move) => patternKey(move.pattern)));
-        if (!keys.size) continue;
-        const line = document.createElement("p");
-        const sourceAction = formatActionLabel(source.action);
-        line.textContent = source.patterns.every((text) => keys.has(patternKey(text)))
-          ? t("optionsMergeRule", [source.patterns[0], sourceAction])
-          : t("optionsMovePatterns", [source.patterns[0], keys.size, sourceAction]);
-        mergeNote.append(line);
-      }
-      mergeNote.hidden = !mergeNote.childElementCount;
+      const moves = collectPatternMoves(allRules, id, baseline, withPendingPattern(current));
+      renderMergeNote(mergeNote, allRules, moves, formatActionLabel);
     }
 
     function saveDraft(): void {
@@ -866,7 +772,7 @@ export async function renderOptionsApp(
           renderPage();
           if (movedFrom.length) refreshRequested = true;
         } catch (error) {
-          if (error instanceof Error && /^(Rule changed:|Rule not found:|Source rule changed:)/.test(error.message)) {
+          if (isRuleConflictError(error)) {
             await recoverRuleEdit(error, draftKey, id);
           }
           throw error;
@@ -912,12 +818,7 @@ export async function renderOptionsApp(
     footer.append(createEditorCancelButton(), submit);
     form.appendChild(footer);
 
-    form.addEventListener("input", (event) => {
-      markDarkStyleCustom(form, event.target);
-      syncAutoDarkStyles(form);
-      updateStylePreviews(form);
-    });
-    form.addEventListener("click", (event) => handleStylePresetClick(event, form));
+    bindStyleForm(form);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       void withStorageErrorHandling(async () => {
@@ -1207,50 +1108,24 @@ export async function renderOptionsApp(
       event.preventDefault();
       if (sitePending) return;
       siteDraft = input.value;
-      const parsed = parseCustomHostInput(input.value);
-      if (!parsed.ok) {
-        showSiteFormMessage({ tone: "error", text: getSiteInputError(parsed.reason) });
+      const start = startSiteSave(deps, input.value, editingHost, customHosts);
+      if (start.status === "invalid") {
+        showSiteFormMessage(start.message);
         return;
       }
-      if (parsed.host === editingHost) {
+      if (start.status === "unchanged") {
         closeSiteEditor();
         renderPage();
         return;
       }
-      if (customHosts.includes(parsed.host)) {
-        showSiteFormMessage({ tone: "error", text: t("optionsSiteDuplicate", [parsed.host]) });
-        return;
-      }
-
-      // Firefox only allows permission requests inside the user gesture, so call before any await.
-      const previousHost = editingHost;
-      const request = deps.requestCustomHost(parsed.host);
       void runSiteChange((async () => {
-        try {
-          if (!await request) {
-            siteFormMessage = { tone: "error", text: t("optionsSiteDenied") };
-            return;
-          }
-        } catch (error) {
-          deps.logError(error);
-          siteFormMessage = { tone: "error", text: t("optionsSiteFailed") };
+        const result = await start.done;
+        if (!result.ok) {
+          siteFormMessage = result.formMessage;
           return;
         }
-
-        let replacementIncomplete = false;
-        if (previousHost) {
-          // Keep the original grant until the replacement has been approved.
-          try {
-            replacementIncomplete = !await deps.removeCustomHosts([previousHost]);
-          } catch (error) {
-            deps.logError(error);
-            replacementIncomplete = true;
-          }
-        }
         closeSiteEditor();
-        siteMessage = replacementIncomplete && previousHost
-          ? { tone: "error", text: t("optionsSiteReplacePartial", [parsed.host, previousHost]) }
-          : { tone: "success", text: t("optionsSiteEnabled", [parsed.host]) };
+        siteMessage = result.pageMessage;
       })());
     });
 
@@ -1273,26 +1148,14 @@ export async function renderOptionsApp(
 
   function removeSites(hosts: readonly string[]): void {
     if (sitePending || hosts.length === 0 || !deps.confirmRemoveSites(hosts)) return;
-    // Start the permission change inside the user gesture, before any await.
-    const removal = deps.removeCustomHosts(hosts);
+    const removal = startSiteRemoval(deps, hosts);
     void runSiteChange((async () => {
       siteFormMessage = null;
-      try {
-        if (!await removal) {
-          siteMessage = { tone: "error", text: t("optionsSiteFailed") };
-          return;
-        }
-      } catch (error) {
-        deps.logError(error);
-        siteMessage = { tone: "error", text: t("optionsSiteFailed") };
-        return;
-      }
+      const result = await removal;
+      siteMessage = result.message;
+      if (!result.ok) return;
       for (const host of hosts) selectedHosts.delete(host);
       if (editingHost && hosts.includes(editingHost)) closeSiteEditor();
-      siteMessage = {
-        tone: "success",
-        text: hosts.length === 1 ? t("optionsSiteRemoved", [hosts[0]]) : t("optionsSitesRemoved", [hosts.length]),
-      };
     })());
   }
 
@@ -1365,152 +1228,6 @@ export async function renderOptionsApp(
     }
   }
 
-  function createStyleEditorRow(
-    action: CustomizableRuleAction,
-    style: RuleActionStyles["highlight"]
-  ): HTMLElement {
-    const row = document.createElement("section");
-    row.className = "style-editor-row";
-    row.dataset.styleAction = action;
-
-    const header = document.createElement("div");
-    header.className = "style-editor-row-header";
-
-    const title = document.createElement("h3");
-    title.textContent = action === "highlight" ? t("actionHighlight") : t("actionWarning");
-
-    const preview = document.createElement("span");
-    preview.className = "style-preview";
-    preview.dataset.stylePreview = action;
-    preview.textContent = getLocalizedCustomizableActionLabel(action, style);
-    preview.style.backgroundColor = style.backgroundColor;
-    preview.style.color = style.textColor;
-
-    header.append(title, preview);
-
-    const fields = document.createElement("div");
-    fields.className = "style-editor-fields";
-    fields.append(
-      createStyleInput(`${action}Label`, t("optionsStyleLabel"), "text", getLocalizedCustomizableActionLabel(action, style)),
-      createStyleInput(`${action}BackgroundColor`, t("optionsStyleBackground"), "color", style.backgroundColor),
-      createStyleInput(`${action}TextColor`, t("optionsStyleText"), "color", style.textColor)
-    );
-
-    row.append(header, fields, createStylePresetPicker(action), createDarkStyleEditor(action, style));
-    return row;
-  }
-
-  // Collapsed by default: dark colors are derived automatically (D020) and only
-  // users who want to override them need the pickers.
-  function createDarkStyleEditor(
-    action: CustomizableRuleAction,
-    style: RuleActionStyles["highlight"]
-  ): HTMLElement {
-    const dark = resolveDarkActionColors(style);
-    const details = document.createElement("details");
-    details.className = "style-dark-editor";
-    details.dataset.styleDark = action;
-
-    const summary = document.createElement("summary");
-    const title = document.createElement("span");
-    title.textContent = t("optionsStyleDark");
-    const surface = document.createElement("span");
-    surface.className = "style-dark-surface";
-    const preview = document.createElement("span");
-    preview.className = "style-preview";
-    preview.dataset.styleDarkPreview = action;
-    preview.textContent = getLocalizedCustomizableActionLabel(action, style);
-    preview.style.backgroundColor = dark.backgroundColor;
-    preview.style.color = dark.textColor;
-    surface.appendChild(preview);
-    summary.append(title, surface);
-
-    const mode = document.createElement("input");
-    mode.type = "hidden";
-    mode.name = `${action}DarkMode`;
-    mode.value = style.dark ? "custom" : "auto";
-
-    const fields = document.createElement("div");
-    fields.className = "style-dark-fields";
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "style-dark-reset";
-    reset.dataset.styleDarkReset = action;
-    reset.textContent = t("optionsStyleDarkReset");
-    reset.hidden = !style.dark;
-    fields.append(
-      createStyleInput(`${action}DarkBackgroundColor`, t("optionsStyleBackground"), "color", dark.backgroundColor),
-      createStyleInput(`${action}DarkTextColor`, t("optionsStyleText"), "color", dark.textColor),
-      reset
-    );
-
-    details.append(summary, mode, fields);
-    return details;
-  }
-
-  function createStylePresetPicker(action: CustomizableRuleAction): HTMLElement {
-    const wrapper = document.createElement("div");
-    wrapper.className = "style-preset-picker";
-
-    const label = document.createElement("p");
-    label.className = "style-preset-label";
-    label.textContent = t("optionsRecommendedPalettes");
-
-    const options = document.createElement("div");
-    options.className = "style-preset-options";
-
-    for (const preset of ACTION_STYLE_PRESETS[action]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "style-preset-button";
-      button.dataset.stylePresetAction = action;
-      button.dataset.backgroundColor = preset.backgroundColor;
-      button.dataset.textColor = preset.textColor;
-      button.textContent = getLocalizedPresetName(preset.name);
-      button.style.backgroundColor = preset.backgroundColor;
-      button.style.color = preset.textColor;
-      options.appendChild(button);
-    }
-
-    wrapper.append(label, options);
-    return wrapper;
-  }
-
-  function createLockedStyleRow(): HTMLElement {
-    const row = document.createElement("section");
-    row.className = "style-editor-row style-editor-row-locked";
-
-    const copy = document.createElement("div");
-    const title = document.createElement("h3");
-    title.textContent = t("actionCollapseWork");
-    const hint = document.createElement("p");
-    hint.textContent = t("optionsCollapseAlwaysFixed");
-    copy.append(title, hint);
-
-    const locked = document.createElement("span");
-    locked.className = "style-locked-label";
-    locked.textContent = t("optionsLocked");
-
-    row.append(copy, locked);
-    return row;
-  }
-
-  function createStyleInput(
-    name: string,
-    label: string,
-    type: "text" | "color",
-    value: string
-  ): HTMLElement {
-    const wrapper = createFieldWrapper(name, label);
-    const input = document.createElement("input");
-    input.type = type;
-    input.name = name;
-    input.value = value;
-    input.required = true;
-    wrapper.appendChild(input);
-    return wrapper;
-  }
-
   function syncStoragePending(): void {
     container.setAttribute("aria-busy", String(storagePending));
     if (storagePending) {
@@ -1549,16 +1266,8 @@ export async function renderOptionsApp(
     }
   }
 
-  function applyRuleEdit(rule: Rule, deletedRuleIds: readonly string[], moves: SaveRuleEditInput["movedFrom"]): void {
-    const deleted = new Set(deletedRuleIds);
-    const hadRule = allRules.some(({ id }) => id === rule.id);
-    allRules = allRules.filter(({ id }) => !deleted.has(id)).map((previous) => {
-      if (previous.id === rule.id) return rule;
-      const moved = new Set(moves.filter((move) => move.ruleId === previous.id).map(({ pattern }) => patternKey(pattern)));
-      if (!moved.size) return previous;
-      return { ...previous, patterns: previous.patterns.filter((text) => !moved.has(patternKey(text))) };
-    });
-    if (!hadRule) allRules.push(rule);
+  function applyRuleEdit(rule: Rule, deletedRuleIds: readonly string[], moves: PatternMoves): void {
+    allRules = applyRuleEditToList(allRules, rule, deletedRuleIds, moves);
   }
 
   async function recoverRuleEdit(error: Error, draftKey: string, id: string | null): Promise<void> {
@@ -1568,13 +1277,9 @@ export async function renderOptionsApp(
       deps.logError(reloadError);
       throw reloadError;
     }
-    if (error.message.startsWith("Source rule changed:")) {
+    if (isSourceRuleConflict(error)) {
       const draft = ruleDrafts.get(draftKey);
-      if (draft) draft.patterns = draft.patterns.map((chip) => {
-        if (!chip.ruleId) return chip;
-        const source = allRules.find(({ id: sourceId }) => sourceId === chip.ruleId);
-        return source?.patterns.some((text) => patternKey(text) === patternKey(chip.text)) ? chip : { text: chip.text };
-      });
+      if (draft) draft.patterns = dropStaleMoveChips(draft.patterns, allRules);
     } else {
       ruleDrafts.delete(draftKey);
       if (id && !allRules.some((rule) => rule.id === id)) closeEditor();
@@ -1731,114 +1436,6 @@ export async function renderOptionsApp(
   }
 }
 
-function readStyleForm(form: HTMLFormElement): RuleActionStyles {
-  const formData = new FormData(form);
-  const readStyle = (action: CustomizableRuleAction): RuleActionStyles["highlight"] => {
-    const style: RuleActionStyles["highlight"] = {
-      label: String(formData.get(`${action}Label`) ?? ""),
-      backgroundColor: String(formData.get(`${action}BackgroundColor`) ?? ""),
-      textColor: String(formData.get(`${action}TextColor`) ?? ""),
-    };
-    if (formData.get(`${action}DarkMode`) === "custom") {
-      style.dark = {
-        backgroundColor: String(formData.get(`${action}DarkBackgroundColor`) ?? ""),
-        textColor: String(formData.get(`${action}DarkTextColor`) ?? ""),
-      };
-    }
-    return style;
-  };
-  return { highlight: readStyle("highlight"), warn: readStyle("warn") };
-}
-
-function markDarkStyleCustom(form: HTMLFormElement, target: EventTarget | null): void {
-  if (!(target instanceof HTMLInputElement)) return;
-  const match = /^(highlight|warn)Dark(?:Background|Text)Color$/.exec(target.name);
-  if (!match) return;
-  setDarkStyleMode(form, match[1] as CustomizableRuleAction, "custom");
-}
-
-function setDarkStyleMode(form: HTMLFormElement, action: CustomizableRuleAction, mode: "auto" | "custom"): void {
-  const modeInput = form.querySelector<HTMLInputElement>(`[name="${action}DarkMode"]`);
-  if (modeInput) modeInput.value = mode;
-  const reset = form.querySelector<HTMLElement>(`[data-style-dark-reset="${action}"]`);
-  if (reset) reset.hidden = mode === "auto";
-}
-
-// While a dark style is automatic, its pickers follow the light colors.
-function syncAutoDarkStyles(form: HTMLFormElement): void {
-  for (const action of ["highlight", "warn"] as const) {
-    if (form.querySelector<HTMLInputElement>(`[name="${action}DarkMode"]`)?.value !== "auto") continue;
-    const background = form.querySelector<HTMLInputElement>(`[name="${action}BackgroundColor"]`);
-    const text = form.querySelector<HTMLInputElement>(`[name="${action}TextColor"]`);
-    if (!background || !text) continue;
-    const dark = deriveDarkColors({ backgroundColor: background.value, textColor: text.value });
-    const darkBackground = form.querySelector<HTMLInputElement>(`[name="${action}DarkBackgroundColor"]`);
-    const darkText = form.querySelector<HTMLInputElement>(`[name="${action}DarkTextColor"]`);
-    if (darkBackground) darkBackground.value = dark.backgroundColor;
-    if (darkText) darkText.value = dark.textColor;
-  }
-}
-
-function updateStylePreviews(form: HTMLFormElement): void {
-  const styles = readStyleForm(form);
-  updateStylePreview(form, "highlight", styles.highlight);
-  updateStylePreview(form, "warn", styles.warn);
-}
-
-function handleStylePresetClick(event: Event, form: HTMLFormElement): void {
-  const target = event.target;
-  if (!(target instanceof HTMLElement)) return;
-
-  const reset = target.closest<HTMLElement>("[data-style-dark-reset]");
-  const resetAction = reset?.dataset.styleDarkReset;
-  if (resetAction === "highlight" || resetAction === "warn") {
-    setDarkStyleMode(form, resetAction, "auto");
-    syncAutoDarkStyles(form);
-    updateStylePreviews(form);
-    return;
-  }
-
-  const button = target.closest<HTMLButtonElement>("[data-style-preset-action]");
-  if (!button) return;
-
-  const action = button.dataset.stylePresetAction;
-  if (action !== "highlight" && action !== "warn") return;
-
-  const backgroundInput = form.querySelector<HTMLInputElement>(
-    `[name="${action}BackgroundColor"]`
-  );
-  const textInput = form.querySelector<HTMLInputElement>(`[name="${action}TextColor"]`);
-  if (!backgroundInput || !textInput) return;
-
-  backgroundInput.value = button.dataset.backgroundColor ?? backgroundInput.value;
-  textInput.value = button.dataset.textColor ?? textInput.value;
-  // A preset is a complete look, so its dark version is derived again.
-  setDarkStyleMode(form, action, "auto");
-  syncAutoDarkStyles(form);
-  updateStylePreviews(form);
-}
-
-function updateStylePreview(
-  form: HTMLFormElement,
-  action: "highlight" | "warn",
-  style: RuleActionStyles["highlight"]
-): void {
-  const preview = form.querySelector<HTMLElement>(`[data-style-preview="${action}"]`);
-  if (preview) {
-    preview.textContent = style.label;
-    preview.style.backgroundColor = style.backgroundColor;
-    preview.style.color = style.textColor;
-  }
-
-  const darkPreview = form.querySelector<HTMLElement>(`[data-style-dark-preview="${action}"]`);
-  if (darkPreview) {
-    const dark = resolveDarkActionColors(style);
-    darkPreview.textContent = style.label;
-    darkPreview.style.backgroundColor = dark.backgroundColor;
-    darkPreview.style.color = dark.textColor;
-  }
-}
-
 function createSelectField<T extends string>(
   name: string,
   label: string,
@@ -1868,142 +1465,9 @@ function createCheckboxField(name: string, label: string, checked: boolean): HTM
   return wrapper;
 }
 
-function createFieldWrapper(name: string, label: string): HTMLElement {
-  const wrapper = document.createElement("label");
-  wrapper.className = "form-field";
-  wrapper.htmlFor = name;
-  const labelText = document.createElement("span");
-  labelText.textContent = label;
-  wrapper.appendChild(labelText);
-  return wrapper;
-}
-
-function withPendingPattern(draft: RuleDraft): RuleDraft {
-  return {
-    ...draft,
-    fields: {
-      ...draft.fields,
-      patterns: cleanPatternList([...draft.fields.patterns.filter((_, index) => index !== draft.editingPattern), ...splitPatternInput(draft.pendingPattern)]),
-    },
-  };
-}
-
-function collectPatternMoves(
-  rules: readonly Rule[], id: string | null, previous: Rule | undefined, draft: RuleDraft,
-): SaveRuleEditInput["movedFrom"] {
-  const { action, matchMode, category } = draft.fields;
-  const sameGroup = (rule: Rule) => rule.action === action && rule.matchMode === matchMode && rule.category === category;
-  const previouslyOwned = new Set(previous && sameGroup(previous) ? previous.patterns.map(patternKey) : []);
-  const newKeys = new Set(draft.fields.patterns.map(patternKey).filter((key) => key && !previouslyOwned.has(key)));
-  const matches = new Map<string, Map<string, string>>();
-  function add(ruleId: string, text: string): void {
-    const texts = matches.get(ruleId) ?? new Map();
-    texts.set(patternKey(text), text);
-    matches.set(ruleId, texts);
-  }
-  for (const { ruleId, text } of draft.patterns) {
-    if (ruleId) add(ruleId, text);
-  }
-  for (const rule of rules) {
-    if (rule.id === id || !sameGroup(rule)) continue;
-    for (const text of rule.patterns) {
-      if (newKeys.has(patternKey(text))) add(rule.id, text);
-    }
-  }
-  return [...matches].flatMap(([ruleId, texts]) => [...texts.values()].map((pattern) => ({ ruleId, pattern })));
-}
-
-function patternSuggestions(
-  rules: readonly Rule[], id: string | null, query: string, chips: readonly PatternChip[], formatAction: (action: RuleAction) => string,
-): { text: string; ruleId: string; context: string }[] {
-  const tokens = (text: string): string[] => patternKey(text).match(/[\p{L}\p{N}]+/gu) ?? [];
-  const ownKeys = new Set(chips.map(({ text }) => patternKey(text)));
-  const ownWords = new Set(chips.flatMap(({ text }) => tokens(text)));
-  const search = patternKey(query);
-  return rules.filter((rule) => rule.id !== id).flatMap((rule) => rule.patterns.flatMap((text) => {
-    const key = patternKey(text);
-    if (!key || ownKeys.has(key) || (search && !key.includes(search))) return [];
-    const score = [...new Set(tokens(text))].filter((word) => ownWords.has(word)).length;
-    if (!search && ownWords.size && !score) return [];
-    const sibling = rule.patterns.find((pattern) => pattern !== text);
-    const context = sibling ? `${formatAction(rule.action)} · ${sibling}` : formatAction(rule.action);
-    return [{ text, ruleId: rule.id, context, score }];
-  })).sort((a, b) => b.score - a.score).slice(0, 6);
-}
-
 function appendOption(select: HTMLSelectElement, value: string, label: string): void {
   const option = document.createElement("option");
   option.value = value;
   option.textContent = label;
   select.appendChild(option);
-}
-
-function formatCategory(category: TagCategory): string {
-  if (category === "all") return t("categoryAny");
-  if (category === "relationship") return t("categoryRelationship");
-  if (category === "character") return t("categoryCharacter");
-  return t("categoryFreeform");
-}
-
-function getSiteInputError(reason: "empty" | "invalid" | "ao3"): string {
-  if (reason === "empty") return t("optionsSiteEmpty");
-  if (reason === "ao3") return t("optionsSiteIsAo3");
-  return t("optionsSiteInvalid");
-}
-
-function formatMatchMode(matchMode: MatchMode): string {
-  if (matchMode === "exact") return t("labelExact");
-  if (matchMode === "contains") return t("labelContains");
-  if (matchMode === "word") return t("labelWord");
-  return t("labelWildcard");
-}
-
-function createRealDeps(): OptionsAppDeps {
-  return {
-    listRules: defaultListRules,
-    saveRuleEdit: defaultSaveRuleEdit,
-    addRulesListener: (callback) => {
-      const api = getExtensionApi<ChromeLike>();
-      api.runtime?.onMessage?.addListener((message) => {
-        if (typeof message === "object" && message !== null && "type" in message && message.type === "RULES_UPDATED") callback();
-      });
-      api.storage?.onChanged?.addListener((changes, area) => {
-        if (area === "local" && STORAGE_KEY_RULES in changes) callback();
-      });
-    },
-    deleteRule: defaultDeleteRule,
-    deleteRules: defaultDeleteRules,
-    toggleRule: defaultToggleRule,
-    getSettings: defaultGetSettings,
-    saveSettings: defaultSaveSettings,
-    confirmDelete: (rule) => window.confirm(t("optionsDeleteConfirm", [rule.patterns[0]])),
-    confirmBulkDelete: (count) => window.confirm(t("optionsBulkDeleteConfirm", [count])),
-    confirmRemoveSites: (hosts) => window.confirm(hosts.length === 1
-      ? t("optionsSiteRemoveConfirm", [hosts[0]])
-      : t("optionsSitesBulkRemoveConfirm", [hosts.length])),
-    alertError: (message) => window.alert(message),
-    listCustomHosts: async () => {
-      const permissionsApi = getExtensionApi<ChromeLike>().permissions;
-      if (!permissionsApi) return [];
-      return getCustomHosts((await permissionsApi.getAll()).origins ?? []);
-    },
-    requestCustomHost: async (host) => {
-      const permissionsApi = getExtensionApi<ChromeLike>().permissions;
-      if (!permissionsApi) return false;
-      return permissionsApi.request({ origins: [toCustomOriginPattern(host)] });
-    },
-    removeCustomHosts: async (hosts) => {
-      const permissionsApi = getExtensionApi<ChromeLike>().permissions;
-      if (!permissionsApi) return false;
-      return permissionsApi.remove({ origins: hosts.map(toCustomOriginPattern) });
-    },
-    addCustomHostsListener: (callback) => {
-      const permissionsApi = getExtensionApi<ChromeLike>().permissions;
-      permissionsApi?.onAdded?.addListener(callback);
-      permissionsApi?.onRemoved?.addListener(callback);
-    },
-    logError: (error) => {
-      console.error(`${LOG_PREFIX} Options error:`, error);
-    },
-  };
 }

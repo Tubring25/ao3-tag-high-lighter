@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     publicDir: "public",
+    // Lets source code drop target-only branches at build time (D023).
+    define: { __AO3TH_TARGET__: JSON.stringify(target) },
     plugins: [
       bundleClassicScripts(outDir, target),
       ...(target === "firefox" ? [writeFirefoxManifest(outDir)] : []),
