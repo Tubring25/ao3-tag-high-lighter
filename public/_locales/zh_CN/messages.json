@@ -805,5 +805,50 @@
   },
   "optionsFeedback": {
     "message": "反馈问题"
+  },
+  "mobileAll": {
+    "message": "全部"
+  },
+  "mobileSelect": {
+    "message": "选择"
+  },
+  "mobileSelectAll": {
+    "message": "全选"
+  },
+  "mobileSettings": {
+    "message": "设置"
+  },
+  "mobileFilter": {
+    "message": "筛选"
+  },
+  "mobileDone": {
+    "message": "完成"
+  },
+  "mobileDeleteSelected": {
+    "message": "删除所选（$1）"
+  },
+  "mobileDeleteRule": {
+    "message": "删除规则"
+  },
+  "mobileEditRule": {
+    "message": "编辑规则"
+  },
+  "mobileRuleStatus": {
+    "message": "启用规则「$1」"
+  },
+  "mobilePatternPlaceholder": {
+    "message": "输入标签文本"
+  },
+  "mobileExcludePlaceholder": {
+    "message": "输入要排除的文本"
+  },
+  "mobileEmptyQuickAdd": {
+    "message": "在 AO3 页面点右下角的 +，也能直接为标签添加规则。"
+  },
+  "mobileEditSite": {
+    "message": "编辑网站"
+  },
+  "mobileRemoveSite": {
+    "message": "移除网站"
   }
 }

@@ -15,6 +15,8 @@ interface PatternFieldOptions {
   initial: readonly PatternChip[];
   pending: string;
   editing?: number;
+  placeholder?: string;
+  showKeyboardHint?: boolean;
   suggest?(query: string, chips: readonly PatternChip[]): Suggestion[];
   onChange(): void;
 }
@@ -119,7 +121,10 @@ export function createPatternField(options: PatternFieldOptions) {
   }
 
   function syncHint(): void {
-    const reminder = editing !== undefined ? t("optionsEditingHint") : entry.value.trim() ? t("optionsAddingHint") : "";
+    let reminder = "";
+    if (options.showKeyboardHint !== false) {
+      reminder = editing !== undefined ? t("optionsEditingHint") : entry.value.trim() ? t("optionsAddingHint") : "";
+    }
     const text = error || reminder;
     hint.textContent = text;
     hint.hidden = !text;
@@ -170,7 +175,7 @@ export function createPatternField(options: PatternFieldOptions) {
       return chip;
     }));
     entry.disabled = chips.length >= options.limit && editing === undefined && !entry.value;
-    entry.placeholder = entry.disabled ? t("optionsPatternLimit", [options.limit]) : "";
+    entry.placeholder = entry.disabled ? t("optionsPatternLimit", [options.limit]) : options.placeholder ?? "";
     add.hidden = !entry.value.trim();
     add.textContent = editing === undefined ? t("optionsAddPattern") : t("optionsEdit");
     syncHint();
@@ -233,15 +238,22 @@ export function createPatternField(options: PatternFieldOptions) {
 
   entry.addEventListener("focus", refreshSuggestions);
   entry.addEventListener("blur", closeSuggestions);
-  entry.addEventListener("input", (event) => {
-    if ((event as InputEvent).isComposing) return;
+  function inputChanged(): void {
     const parts = editing === undefined ? entry.value.split(/[,，]/) : [entry.value];
     if (parts.length > 1) {
       const rest = parts.pop() ?? "";
       if (commit(parts.join(","))) entry.value = rest.trimStart();
     }
     changed();
+  }
+
+  entry.addEventListener("input", (event) => {
+    // Android keyboards compose every word, so keep suggestions live but leave
+    // comma splitting until the composition ends.
+    if ((event as InputEvent).isComposing) refreshSuggestions();
+    else inputChanged();
   });
+  entry.addEventListener("compositionend", inputChanged);
   entry.addEventListener("paste", (event) => {
     const pasted = event.clipboardData?.getData("text") ?? "";
     if (!/[,，\r\n]/.test(pasted)) return;

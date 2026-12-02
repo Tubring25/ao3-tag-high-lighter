@@ -278,6 +278,21 @@ const EN_MESSAGES = {
   guideFeedbackLink: "Feedback form (no account needed)",
   guideFeedbackGithub: "GitHub Issues",
   optionsFeedback: "Send feedback",
+  mobileAll: "All",
+  mobileSelect: "Select",
+  mobileSelectAll: "Select all",
+  mobileSettings: "Settings",
+  mobileFilter: "Filter",
+  mobileDone: "Done",
+  mobileDeleteSelected: "Delete selected ($1)",
+  mobileDeleteRule: "Delete rule",
+  mobileEditRule: "Edit rule",
+  mobileRuleStatus: "Enable rule “$1”",
+  mobilePatternPlaceholder: "Enter tag text",
+  mobileExcludePlaceholder: "Enter text to exclude",
+  mobileEmptyQuickAdd: "On an AO3 page, tap + in the bottom-right corner to add a rule from a tag.",
+  mobileEditSite: "Edit site",
+  mobileRemoveSite: "Remove site",
 } as const;
 
 const ZH_CN_MESSAGES: Record<MessageKey, string> = {
@@ -550,6 +565,21 @@ const ZH_CN_MESSAGES: Record<MessageKey, string> = {
   guideFeedbackLink: "反馈表单（无需注册）",
   guideFeedbackGithub: "GitHub Issues",
   optionsFeedback: "反馈问题",
+  mobileAll: "全部",
+  mobileSelect: "选择",
+  mobileSelectAll: "全选",
+  mobileSettings: "设置",
+  mobileFilter: "筛选",
+  mobileDone: "完成",
+  mobileDeleteSelected: "删除所选（$1）",
+  mobileDeleteRule: "删除规则",
+  mobileEditRule: "编辑规则",
+  mobileRuleStatus: "启用规则「$1」",
+  mobilePatternPlaceholder: "输入标签文本",
+  mobileExcludePlaceholder: "输入要排除的文本",
+  mobileEmptyQuickAdd: "在 AO3 页面点右下角的 +，也能直接为标签添加规则。",
+  mobileEditSite: "编辑网站",
+  mobileRemoveSite: "移除网站",
 };
 
 export type MessageKey = keyof typeof EN_MESSAGES;

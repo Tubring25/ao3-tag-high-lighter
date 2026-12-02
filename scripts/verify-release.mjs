@@ -222,6 +222,25 @@ async function verifyNoGradientCss() {
   if (offenders.length > 0) fail(`Gradient references: ${offenders.join(", ")}`);
 }
 
+async function verifyMobileOptions() {
+  const entry = await readFile(path.join(root, distDir, "options.js"), "utf8");
+  const files = await collectFiles(distDir, (file) => /\.(?:js|css)$/.test(file));
+  const mobileFiles = [];
+  for (const file of files) {
+    const source = await readFile(path.join(root, file), "utf8");
+    if (path.basename(file).startsWith("mobileApp.") || source.includes("mobile-options")) mobileFiles.push(file);
+  }
+  if (target === "chrome") {
+    assert(!entry.includes("mobileApp") && mobileFiles.length === 0, "Chrome excludes the mobile options JS and CSS");
+    return;
+  }
+  assert(
+    entry.includes("mobileApp.js") && mobileFiles.some((file) => file.endsWith(".js")) &&
+      mobileFiles.some((file) => file.endsWith(".css")),
+    "Firefox loads the mobile options JS and CSS separately"
+  );
+}
+
 async function verifyFirefoxBackground() {
   if (target !== "firefox") return;
   const relativePath = `${distDir}/background/index.js`;
@@ -243,6 +262,7 @@ try {
   await cleanDistMetadata();
   await verifyNoDsStore();
   await verifyNoGradientCss();
+  await verifyMobileOptions();
   await verifyFirefoxBackground();
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
